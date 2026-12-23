@@ -1,0 +1,97 @@
+# Gitea Upgrade Validation
+
+Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing installation, and the rollback. Built with Docker Compose, [Playwright](https://playwright.dev/) and TypeScript for QA-011: Gitea 1.24.7 to 1.25.0 on PostgreSQL 14.
+
+**Result: do not deploy 1.25.0.** The data survives the upgrade and the rollback works, but 1.25.0 has a critical security defect. See the [release recommendation](docs/RELEASE-RECOMMENDATION.md).
+
+- [Release recommendation](docs/RELEASE-RECOMMENDATION.md)
+- [Test plan and coverage](docs/TEST-PLAN.md)
+- [Test results](docs/TEST-RESULTS.md)
+- [Bug reports](docs/BUG-REPORTS.md)
+- [Runbook for the upgrade and the rollback](docs/RUNBOOK.md)
+
+## Setup
+
+Requires [Node.js](https://nodejs.org/) 22.18 or newer, Git, an SSH client, Google Chrome, and [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
+
+```bash
+git clone https://github.com/Delta-Vortex/gitea-upgrade-validation.git
+cd gitea-upgrade-validation
+npm ci
+```
+
+## Running the validation
+
+| Command | What it does |
+|---|---|
+| `npm run validate` | Installation, backup, upgrade, restart and rollback, with all tests. Must pass |
+| `npm run validate:known-defects` | Only the confirmed defects, before and after the upgrade. Fails while they exist |
+| `npm run test:unit` | Unit tests of the support code. Needs no Docker |
+| `npm run report` | Open the HTML report of the last run |
+| `npm run clean` | Remove an installation that an interrupted run left behind |
+| `npm run typecheck` | Check the TypeScript code |
+
+A complete run takes about four minutes. It uses the ports 12222, 12525, 12580 and 13000. On Windows, use `npm.cmd` if PowerShell blocks scripts.
+
+## What happens in a run
+
+| Step | Tests (Playwright project) |
+|---|---|
+| Install 1.24.7 and fill it with synthetic data | `baseline`: data complete, core functions |
+| Record the database, files, Git repositories and API answers. Make the backup | |
+| Start 1.25.0 on the same data and record everything again | `upgraded`: comparison, core functions |
+| Restart 1.25.0 | `restarted`: comparison, core functions |
+| Try to start 1.24.7 on the upgraded database | |
+| Delete everything, restore the backup, record the data, start 1.24.7 | `rolled-back`: comparison, core functions, durations |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `CURRENT_VERSION` | `1.24.7` | Version in use |
+| `TARGET_VERSION` | `1.25.0` | Version to validate |
+| `BULK_COMMENTS` | `200000` | Additional comments in the database |
+| `BULK_MEGABYTES` | `100` | Additional Git data |
+| `RUN_ID` | date and time | Name of the results folder |
+| `HTTP_PORT`, `SSH_PORT`, `SMTP_PORT`, `WEBHOOK_PORT` | see above | Ports on this machine |
+| `GITEA_IMAGE`, `POSTGRES_IMAGE` | `gitea/gitea`, `postgres:14` | Images, e.g. from an internal registry |
+
+UPG-03, CORE-07 and CORE-16 contain facts about 1.24 and 1.25. Review them before validating another minor version.
+
+## Project structure
+
+```
+compose.yaml   The installation under test
+environment/   Start, backup, upgrade and restore, recording of the state, durations
+seed/          Synthetic accounts and data, list of API questions
+support/       API, Git, web session, stub runner, mail and webhook receivers, comparison
+tests/         Tests by stage, core functions, browser tests, known defects, unit tests
+scripts/       The complete validation, clean-up, opening the latest report
+reporters/     Results by stage, class of every failure
+docs/          Recommendation, test plan, results, bug reports, runbook
+```
+
+## Results and evidence
+
+Every run writes to `test-results/<run ID>/`:
+
+- `summary.md`: results by stage, failures with their class, durations
+- `report/`, `junit.xml`: HTML report and JUnit results
+- `state/`: everything that was recorded and compared
+- `logs/`: log of the upgrade and of the last version
+
+Tokens, keys and the backup are in `private/`, which is deleted at the end and never uploaded. All data is synthetic.
+
+## Known defects
+
+Tests of confirmed defects keep their normal assertions and fail until the defect is fixed. `knownDefect()` registers the exact wrong behaviour. Any other failure is reported as new. The same tests run before the upgrade: they pass there, which proves that the upgrade causes the defect.
+
+## Continuous integration
+
+`.github/workflows/upgrade-validation.yml` runs on every push and pull request to `main`, and on demand with other versions.
+
+| Job | Expected result |
+|---|---|
+| `validation` | Green. A failure is a new problem |
+| `known-defects` | Red while 1.25.0 is the target: its defects are confirmed |
+| `alternative` | Green. Upgrade to 1.25.5, where the defects do not exist |

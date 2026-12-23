@@ -1,0 +1,126 @@
+name: Upgrade Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      current:
+        description: Version in use
+        default: 1.24.7
+      target:
+        description: Version to validate
+        default: 1.25.0
+
+permissions:
+  contents: read
+
+env:
+  CURRENT_VERSION: ${{ inputs.current || '1.24.7' }}
+  TARGET_VERSION: ${{ inputs.target || '1.25.0' }}
+
+# Every job installs its own Gitea with Docker Compose and the official images.
+jobs:
+  # Must be green: data, core functions, restart, rollback and durations of the target version.
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: validation
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      # The browser tests use the Google Chrome of the runner.
+      - name: Upgrade, restart and rollback
+        id: tests
+        run: npm run validate
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/validation/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-validation
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
+
+  # Red while the target version has confirmed defects (docs/BUG-REPORTS.md).
+  known-defects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: known-defects
+      BULK_COMMENTS: '0'
+      BULK_MEGABYTES: '0'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known defects before and after the upgrade
+        id: tests
+        run: npm run validate:known-defects
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/known-defects/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-known-defects
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
+
+  # Must be green: the version recommended instead of 1.25.0 (docs/RELEASE-RECOMMENDATION.md).
+  alternative:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TARGET_VERSION: 1.25.5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Upgrade, restart and rollback
+        id: tests
+        run: npm run validate
+        env:
+          RUN_ID: alternative
+      - name: The defects of 1.25.0 do not exist
+        id: defects
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: npm run validate:known-defects
+        env:
+          RUN_ID: alternative-defects
+          BULK_COMMENTS: '0'
+          BULK_MEGABYTES: '0'
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/*/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-alternative
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14

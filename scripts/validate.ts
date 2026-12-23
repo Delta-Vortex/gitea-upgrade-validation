@@ -1,0 +1,133 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { config, root, runDirectory, type Stage } from '../environment/config.ts';
+
+/**
+ * The complete validation. Usage: node scripts/validate.ts [--known-defects] [--keep]
+ *
+ * --known-defects  only the tests of confirmed defects, before and after the upgrade
+ * --keep           leaves the installation running at the end
+ */
+process.env.RUN_ID ||= new Date().toISOString().slice(0, 19).replace(/\D/g, '');
+
+// Imported after RUN_ID is set.
+const { attemptStart, backup, destroy, logs, pull, restart, restore, sql, start, stop } = await import('../environment/deployment.ts');
+const { recordApi, recordDatabase, recordFiles } = await import('../environment/recorder.ts');
+const { timed } = await import('../environment/durations.ts');
+const { seed } = await import('../seed/seed.ts');
+const { TEST_PREFIX } = await import('../seed/queries.ts');
+const { credentials } = await import('../seed/accounts.ts');
+const { Api } = await import('../support/api.ts');
+const { waitFor } = await import('../support/process.ts');
+const { MailServer } = await import('../support/receivers.ts');
+
+const { currentVersion: current, targetVersion: target } = config;
+const onlyDefects = process.argv.includes('--known-defects');
+const playwright = path.join(root, 'node_modules', '@playwright', 'test', 'cli.js');
+let failed = false;
+
+/** Comments (0) and reviews (22) count as comments of an issue. */
+const WRONG_COUNTERS = `select count(*) from issue i
+  where num_comments <> (select count(*) from comment c where c.issue_id = i.id and c.type in (0, 22))`;
+
+function phase(title: string): void {
+  console.log(`\n=== ${title}`);
+}
+
+/** Runs the tests of a stage. A failure does not stop the validation: the rollback must be tested anyway. */
+function runTests(project: string): void {
+  const result = spawnSync(process.execPath, [playwright, 'test', `--project=${project}`], { cwd: root, stdio: 'inherit', env: { ...process.env, STEP: project } });
+  if (result.status !== 0) failed = true;
+}
+
+async function record(stage: Stage): Promise<void> {
+  await recordDatabase(stage);
+  await recordFiles(stage);
+  await recordApi(stage);
+}
+
+function save(name: string, content: string): void {
+  const file = runDirectory(name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+async function validate(): Promise<void> {
+  phase(`Existing installation: Gitea ${current} with synthetic data`);
+  await destroy();
+  await start(current);
+  const mail = new MailServer();
+  await mail.start(config.smtpPort);
+  await seed();
+  await mail.stop();
+
+  if (onlyDefects) {
+    runTests('defects-before');
+    phase(`Upgrade to ${target}`);
+    await pull(target);
+    await stop(current);
+    await start(target);
+    runTests('defects-after');
+    return;
+  }
+
+  runTests('baseline');
+  // An installation in use was restarted before. At every start, Gitea corrects its counters in the
+  // background. The reference must not be recorded before that is finished.
+  await restart(current);
+  await waitFor('the comment counters are correct', async () => (await sql(WRONG_COUNTERS)) === '0', 300);
+
+  phase('Record the reference, then make the backup');
+  await recordApi('baseline');
+  await stop(current);
+  await recordDatabase('baseline');
+  await recordFiles('baseline');
+  await timed('backup', () => backup(runDirectory('private', 'backup')));
+
+  phase(`Upgrade to ${target}`);
+  await timed('image download', () => pull(target));
+  await timed('upgrade', () => start(target));
+  save('logs/upgrade.log', await logs(target));
+  await timed('verification', () => record('upgraded'));
+  runTests('upgraded');
+
+  phase('Restart');
+  await recordDatabase('before-restart');
+  await recordApi('before-restart');
+  await timed('restart', () => restart(target));
+  await recordDatabase('restarted');
+  await recordApi('restarted');
+  runTests('restarted');
+
+  phase(`Rollback to ${current}`);
+  const { data } = await Api.withToken(credentials().tokens.root).ok('GET', `/repos/search?q=${TEST_PREFIX}upgraded&limit=50`);
+  save('state/created-after-upgrade.json', JSON.stringify(data.map((r: { name: string }) => r.name)));
+  await stop(target);
+  save('state/old-version-on-new-database.json', JSON.stringify(await attemptStart(current, 15), null, 1));
+  await timed('restore', () => restore(runDirectory('private', 'backup')));
+  await recordDatabase('rolled-back');
+  await recordFiles('rolled-back');
+  await timed('start after restore', () => start(current));
+  await timed('verification after restore', () => recordApi('rolled-back'));
+  runTests('rolled-back');
+}
+
+fs.rmSync(runDirectory(), { recursive: true, force: true });
+fs.mkdirSync(runDirectory('blob'), { recursive: true });
+try {
+  await validate();
+} catch (error) {
+  failed = true;
+  console.error(error);
+} finally {
+  await logs(target).then((text) => save('logs/last.log', text), () => {});
+  if (!process.argv.includes('--keep')) {
+    await destroy();
+    // The tokens and the backup are worthless without the installation.
+    fs.rmSync(runDirectory('private'), { recursive: true, force: true });
+  }
+}
+const merge = spawnSync(process.execPath, [playwright, 'merge-reports', '--config', 'merge.config.ts', runDirectory('blob')], { cwd: root, stdio: 'inherit' });
+console.log(`\nResults: ${path.relative(root, runDirectory())}`);
+process.exitCode = failed || merge.status !== 0 ? 1 : 0;
