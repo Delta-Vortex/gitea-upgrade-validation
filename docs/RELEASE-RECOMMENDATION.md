@@ -23,7 +23,7 @@ None of them exists in 1.24.7. A smoke test on a clean installation does not fin
 | Core functions after migration and restart | **Not met:** BUG-001, BUG-002, BUG-003. All other tested functions work |
 | Rollback executed, restored data independently verified | Met |
 | Durations recorded against the maintenance window | Met for synthetic data, see below |
-| Repeatable automated coverage in CI | Implemented. Confirmed by the first run in GitHub Actions |
+| Repeatable automated coverage in CI | Met. [Upgrade Validation #1](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/runs/51464441858) with the official images: `validation` and `alternative` green, `known-defects` red as planned |
 | Defects, limitations and recommendation documented | Met |
 
 ## Maintenance window: 15 minutes
@@ -38,7 +38,9 @@ None of them exists in 1.24.7. A smoke test on a clean installation does not fin
 | Start of 1.24.7 and checks | 8 s | 8 s |
 | **Upgrade with a complete rollback** | **32 s** | **119 s** |
 
-The migration only extends one column and hardly depends on the amount of data. **The backup and the restore decide about the window**, and they grow with it. The size of the production data is not known, so a rehearsal with a copy of it is necessary.
+The migration only extends one column and hardly depends on the amount of data. Measured on Linux with 2 CPU cores. CI with the official images needs about the same time for the smaller amount of data.
+
+**The backup and the restore decide about the window**, and they grow with it. The size of the production data is not known, so a rehearsal with a copy of it is necessary.
 
 ## Alternative versions
 
