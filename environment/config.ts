@@ -11,16 +11,23 @@ export const config = {
   /** Extra data, so that the durations are not measured on an almost empty database. */
   bulkComments: Number(process.env.BULK_COMMENTS || 200_000),
   bulkMegabytes: Number(process.env.BULK_MEGABYTES || 100),
+  /** A version that is not ready by then counts as failed. A large migration can need more. */
+  startTimeoutSeconds: Number(process.env.START_TIMEOUT || 300),
   maintenanceWindowMinutes: 15,
 };
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const baseURL = `http://localhost:${config.httpPort}`;
 
-export type Stage = 'baseline' | 'upgraded' | 'before-restart' | 'restarted' | 'rolled-back';
+/**
+ * Points of a run at which the state is recorded or tested, in order. `before-failure` and
+ * `before-upgrade` are the references for the comparison.
+ */
+export type Stage = 'baseline' | 'before-failure' | 'recovered' | 'before-upgrade' | 'upgraded' | 'before-restart' | 'restarted' | 'rolled-back';
+const ON_TARGET: Stage[] = ['upgraded', 'before-restart', 'restarted'];
 
 export function versionAt(stage: Stage): string {
-  return stage === 'baseline' || stage === 'rolled-back' ? config.currentVersion : config.targetVersion;
+  return ON_TARGET.includes(stage) ? config.targetVersion : config.currentVersion;
 }
 
 /** Results of this run. scripts/validate.ts sets RUN_ID for itself and for the test processes. */

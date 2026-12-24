@@ -2,7 +2,7 @@
 
 Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing installation, and the rollback. Built with Docker Compose, [Playwright](https://playwright.dev/) and TypeScript for QA-011: Gitea 1.24.7 to 1.25.0 on PostgreSQL 14.
 
-**Result: do not deploy 1.25.0.** The data survives the upgrade and the rollback works, but 1.25.0 has a critical security defect. See the [release recommendation](docs/RELEASE-RECOMMENDATION.md).
+**Result: 1.25.0 is rejected.** The data survives the upgrade and the rollback works, but 1.25.0 has a critical security defect. 1.25.5 is the validated alternative within this scenario. See the [release recommendation](docs/RELEASE-RECOMMENDATION.md).
 
 - [Release recommendation](docs/RELEASE-RECOMMENDATION.md)
 - [Test plan and coverage](docs/TEST-PLAN.md)
@@ -24,25 +24,27 @@ npm ci
 
 | Command | What it does |
 |---|---|
-| `npm run validate` | Installation, backup, upgrade, restart and rollback, with all tests. Must pass |
+| `npm run validate` | Failed upgrade with recovery, then upgrade, restart and rollback, with all tests. Must pass |
 | `npm run validate:known-defects` | Only the confirmed defects, before and after the upgrade. Fails while they exist |
 | `npm run test:unit` | Unit tests of the support code. Needs no Docker |
 | `npm run report` | Open the HTML report of the last run |
 | `npm run clean` | Remove an installation that an interrupted run left behind |
 | `npm run typecheck` | Check the TypeScript code |
 
-A complete run takes about four minutes. It uses the ports 12222, 12525, 12580 and 13000. On Windows, use `npm.cmd` if PowerShell blocks scripts.
+A complete run takes about five minutes. It uses the ports 12222, 12525, 12580 and 13000. On Windows, use `npm.cmd` if PowerShell blocks scripts.
 
 ## What happens in a run
 
 | Step | Tests (Playwright project) |
 |---|---|
 | Install 1.24.7 and fill it with synthetic data | `baseline`: data complete, core functions |
-| Record the database, files, Git repositories and API answers. Make the backup | |
-| Start 1.25.0 on the same data and record everything again | `upgraded`: comparison, core functions |
-| Restart 1.25.0 | `restarted`: comparison, core functions |
-| Try to start 1.24.7 on the upgraded database | |
-| Delete everything, restore the backup, record the data, start 1.24.7 | `rolled-back`: comparison, core functions, durations |
+| **Maintenance window 1:** shutdown, backup, upgrade with a migration that really fails, recovery | `recovered`: real failure, data identical, core functions |
+| **Maintenance window 2:** shutdown, backup, upgrade | `upgraded`: comparison, core functions |
+| Restart, then the release decision | `restarted`: comparison, core functions |
+| Rollback of the working upgrade | `rolled-back`: data identical, core functions |
+| Start 1.24.7 on an upgraded database. Judge the downtime | `window` |
+
+Both windows run the same function, `maintenance()` in `scripts/validate.ts`. **Every error after the backup leads to the rollback**, also one that nobody planned.
 
 ## Configuration
 
@@ -50,6 +52,7 @@ A complete run takes about four minutes. It uses the ports 12222, 12525, 12580 a
 |---|---|---|
 | `CURRENT_VERSION` | `1.24.7` | Version in use |
 | `TARGET_VERSION` | `1.25.0` | Version to validate |
+| `START_TIMEOUT` | `300` | Seconds until a version that does not become ready counts as failed |
 | `BULK_COMMENTS` | `200000` | Additional comments in the database |
 | `BULK_MEGABYTES` | `100` | Additional Git data |
 | `RUN_ID` | date and time | Name of the results folder |
@@ -62,7 +65,7 @@ UPG-03, CORE-07 and CORE-16 contain facts about 1.24 and 1.25. Review them befor
 
 ```
 compose.yaml   The installation under test
-environment/   Start, backup, upgrade and restore, recording of the state, durations
+environment/   Start, backup, restore, broken migration, recording of the state, downtime clock
 seed/          Synthetic accounts and data, list of API questions
 support/       API, Git, web session, stub runner, mail and webhook receivers, comparison
 tests/         Tests by stage, core functions, browser tests, known defects, unit tests
@@ -75,7 +78,7 @@ docs/          Recommendation, test plan, results, bug reports, runbook
 
 Every run writes to `test-results/<run ID>/`:
 
-- `summary.md`: results by stage, failures with their class, durations
+- `summary.md`: results by stage, failures with their class, operations and downtime
 - `report/`, `junit.xml`: HTML report and JUnit results
 - `state/`: everything that was recorded and compared
 - `logs/`: log of the upgrade and of the last version

@@ -8,6 +8,9 @@ const DEFECT = 'issue';
 const REGISTERED = 'registered-behaviour';
 const OBSERVED = 'observed-behaviour';
 
+/** Order of the stages in a run. */
+const ORDER = ['baseline', 'recovered', 'upgraded', 'restarted', 'rolled-back', 'window', 'defects-before', 'defects-after'];
+
 const find = (annotations: Annotations, type: string) => annotations.findLast((a) => a.type === type)?.description;
 
 /** A failure is a known defect only if the target version does exactly what the bug report says. */
@@ -31,7 +34,7 @@ export default class SummaryReporter implements Reporter {
     const notes: string[] = [];
     let known = 0;
     let fresh = 0;
-    for (const project of this.suite.suites) {
+    for (const project of [...this.suite.suites].sort((a, b) => ORDER.indexOf(a.title) - ORDER.indexOf(b.title))) {
       const tests = project.allTests();
       const count = (outcome: ReturnType<TestCase['outcome']>) => tests.filter((t) => t.outcome() === outcome).length;
       lines.push(`| ${project.title} | ${count('expected')} | ${count('unexpected') + count('flaky')} | ${count('skipped')} |`);
@@ -51,10 +54,10 @@ export default class SummaryReporter implements Reporter {
     }
     if (failures.length) lines.push('', '| Stage | Class | Defect | Test | Observed |', '|---|---|---|---|---|', ...failures);
     if (notes.length) lines.push('', ...notes);
-    const steps = Object.entries(recordedDurations());
-    if (steps.length) {
-      lines.push('', `Durations with ${config.bulkComments} bulk comments and ${config.bulkMegabytes} MB of bulk Git data:`, '', '| Step | Seconds |', '|---|---|');
-      lines.push(...steps.map(([step, seconds]) => `| ${step} | ${seconds} |`));
+    for (const [scenario, { operations, decisions }] of Object.entries(recordedDurations())) {
+      lines.push('', `### Maintenance window: ${scenario}`, '', `With ${config.bulkComments} bulk comments and ${config.bulkMegabytes} MB of bulk Git data. Downtime is the time on the clock since the shutdown began, including the test suites.`);
+      lines.push('', '| Decision | Downtime in seconds |', '|---|---|', ...Object.entries(decisions).map(([name, seconds]) => `| **${name}** | **${seconds}** |`));
+      lines.push('', '| Operation | Seconds | Downtime at its end |', '|---|---|---|', ...operations.map((o) => `| ${o.name} | ${o.seconds} | ${o.downtime} |`));
     }
     fs.writeFileSync(runDirectory('summary.md'), lines.join('\n') + '\n');
     fs.writeFileSync(runDirectory('summary.json'), JSON.stringify({ knownDefects: known, newFailures: fresh }) + '\n');

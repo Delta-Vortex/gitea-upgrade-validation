@@ -1,8 +1,18 @@
 # Release Recommendation - Gitea 1.24.7 to 1.25.0 (QA-011)
 
-**Recommendation: NO-GO for 1.25.0.** The upgrade and the rollback work, but 1.25.0 gives wiki users access to private code. Change the target to **1.25.5**, which passed the same validation, or plan directly for a version that is still maintained.
+**Recommendation: NO-GO for 1.25.0.** The upgrade and the rollback work, but 1.25.0 gives wiki users access to private code. **1.25.5** passed the same validation.
 
-Date: 2026-12-24. The decision about the deployment belongs to Platform Engineering.
+Date: 2026-12-24.
+
+## Decisions of Platform Engineering
+
+| Topic | Decision |
+|---|---|
+| Gitea 1.25.0 | Rejected |
+| Gitea 1.25.5 | Accepted as the validated alternative within this historical test scenario. **This is not an unconditional approval for a current production deployment** |
+| Production data | A rehearsal with data of the production size is required |
+| PostgreSQL 14 | The upgrade of the database is tracked separately |
+| CI job `known-defects` | Stays red as intended |
 
 ## Reasons
 
@@ -21,26 +31,28 @@ None of them exists in 1.24.7. A smoke test on a clean installation does not fin
 | Upgrade validated against an existing installation | Met |
 | Data, history, relationships and permissions intact | Met for the stored data. **Permissions are not enforced for wikis over SSH (BUG-001)** |
 | Core functions after migration and restart | **Not met:** BUG-001, BUG-002, BUG-003. All other tested functions work |
-| Rollback executed, restored data independently verified | Met |
+| Rollback executed, restored data independently verified | Met, after a working upgrade and after a failed one |
 | Durations recorded against the maintenance window | Met for synthetic data, see below |
-| Repeatable automated coverage in CI | Met. [Upgrade Validation #1](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/runs/51464441858) with the official images: `validation` and `alternative` green, `known-defects` red as planned |
+| Repeatable automated coverage in CI | Met. Jobs `validation`, `known-defects` and `alternative` with the official images, see the checks of [pull request #1](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/1) |
 | Defects, limitations and recommendation documented | Met |
 
 ## Maintenance window: 15 minutes
 
-| Step | 200,000 comments, 100 MB | 2,000,000 comments, 1 GB |
+**Downtime** is the time on the clock from the beginning of the shutdown to the decision, without interruption. It contains the backup, the upgrade, the recording and comparison of all data, the restart and all test suites.
+
+| Downtime until | 200,000 comments, 100 MB | 2,000,000 comments, 1 GB |
 |---|---|---|
-| Backup | 7 s | 55 s |
-| Upgrade, until Gitea is ready | 2 s | 3 s |
-| Checks | 8 s | 22 s |
-| **Planned upgrade** | **18 s** | **80 s** |
-| Restore | 7 s | 31 s |
-| Start of 1.24.7 and checks | 8 s | 8 s |
-| **Upgrade with a complete rollback** | **32 s** | **119 s** |
+| Release decision | 87 s | **177 s** (2 min 57 s) |
+| Confirmed rollback after a completely verified upgrade | 128 s | **259 s** (4 min 19 s) |
+| Confirmed recovery after a failed migration | 88 s | **195 s** (3 min 15 s) |
 
-The migration only extends one column and hardly depends on the amount of data. Measured on Linux with 2 CPU cores. CI with the official images needs about the same time for the smaller amount of data.
+All of them fit into the window. The slowest single operations with 1 GB are the backup (56 to 58 s) and the restore (31 s). The upgrade itself takes 3 s. A failed migration is detected after 36 to 38 s, because Gitea repeats it ten times before it gives up. All operations: [TEST-RESULTS.md](TEST-RESULTS.md#maintenance-windows).
 
-**The backup and the restore decide about the window**, and they grow with it. The size of the production data is not known, so a rehearsal with a copy of it is necessary.
+- Measured on Linux with 2 CPU cores.
+- The checks are automated. Manual checks and the time that people need for the decision come on top.
+- The backup, the restore and the comparison grow with the amount of data. The size of the production data is not known, so these values are **not a forecast for production**.
+
+An earlier version of this document reported 80 s and 119 s. Those were sums of selected operations without the test suites and the restart, not the downtime.
 
 ## Alternative versions
 
@@ -50,17 +62,17 @@ The migration only extends one column and hardly depends on the amount of data. 
 | **1.25.5** | Complete validation passed, the three defects do not exist. Last release of the 1.25 series, from March 2026 |
 | 1.26 and 1.27 | Not tested. 1.27.3 was the newest release found |
 
-1.25.5 is a safe step for this upgrade, but not a place to stay: security fixes published with 1.26.0 (CVE-2026-28737, CVE-2026-22555 and CVE-2026-27780) are not in its history.
+1.25.5 is not a place to stay: security fixes published with 1.26.0 (CVE-2026-28737, CVE-2026-22555 and CVE-2026-27780) are not in its history.
 
 ## Conditions for a GO
 
-1. Change the target of the ticket to 1.25.5 or a newer, validated version.
-2. Rehearse the [runbook](RUNBOOK.md) with a copy of the production data and record the durations.
+1. Change the target to a version that is approved for production at that time. 1.25.5 is validated here, but had no newer release in its series since March 2026.
+2. Rehearse the [runbook](RUNBOOK.md) with data of the production size and record the downtime.
 3. Check scripts that create Actions variables (201 instead of 204) and dashboards that use `gitea_users`.
 4. Name the person who decides about a rollback, and the latest time for it. A rollback loses everything created after the backup.
 
 ## Further risk
 
-Support for PostgreSQL 14 [ended on 2026-11-12](https://www.postgresql.org/support/versioning/). It does not block this upgrade, but an upgrade of the database should be planned separately.
+Support for PostgreSQL 14 [ended on 2026-11-12](https://www.postgresql.org/support/versioning/). It does not block this upgrade, and the upgrade of the database is tracked separately.
 
 Limitations of this validation: [TEST-PLAN.md](TEST-PLAN.md#not-covered).

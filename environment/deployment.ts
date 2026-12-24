@@ -42,24 +42,35 @@ export async function pull(version: string): Promise<void> {
   if ((await tryRun('docker', ['image', 'inspect', image])).code !== 0) await compose(version, ['pull', '-q', 'gitea']);
 }
 
-/** Starts Gitea in this version and waits until it answers with exactly this version. */
+/**
+ * Starts Gitea in this version and waits until it answers with exactly this version. Fails as soon
+ * as Gitea gives up, e.g. because of a failed migration, or crashes.
+ */
 export async function start(version: string): Promise<void> {
+  const since = new Date().toISOString();
   await compose(version, ['up', '-d', '--quiet-pull', 'gitea']);
-  await waitForVersion(version);
-}
-
-async function waitForVersion(version: string): Promise<void> {
+  let checked = Date.now();
+  let fatal: string | undefined;
   try {
     await waitFor(`Gitea ${version} is ready`, async () => {
+      // Gitea repeats a failed migration ten times. The fatal message means that it has given up.
+      if (Date.now() - checked > 1000) {
+        fatal = (await logs(version, since)).split('\n').find((line) => line.includes('[F]'));
+        // Without a message: the container ends when Gitea crashes.
+        if (!fatal && !(await compose(version, ['ps', '-q', '--status', 'running', 'gitea'])).trim()) fatal = 'the container ended';
+        checked = Date.now();
+        if (fatal) return true;
+      }
       const health = await fetch(`${baseURL}/api/healthz`, { signal: AbortSignal.timeout(3000) });
       if (health.status !== 200) throw new Error(`/api/healthz answered ${health.status}`);
       const body = (await (await fetch(`${baseURL}/api/v1/version`)).json()) as { version: string };
       if (body.version !== version) throw new Error(`version is ${body.version}`);
       return true;
-    }, 300, 100);
+    }, config.startTimeoutSeconds, 100);
   } catch (error) {
-    throw new Error(`${(error as Error).message}\n${(await logs(version)).split('\n').slice(-40).join('\n')}`);
+    throw new Error(`${(error as Error).message}\n${(await logs(version, since)).split('\n').slice(-40).join('\n')}`);
   }
+  if (fatal) throw new Error(`Gitea ${version} does not start: ${fatal}`);
 }
 
 export async function stop(version: string): Promise<void> {
@@ -71,8 +82,16 @@ export async function restart(version: string): Promise<void> {
   await start(version);
 }
 
-export async function logs(version: string): Promise<string> {
-  return compose(version, ['logs', '--no-color', '--no-log-prefix', 'gitea']);
+export async function logs(version: string, since = '2000-01-01T00:00:00Z'): Promise<string> {
+  return compose(version, ['logs', '--no-color', '--no-log-prefix', '--since', since, 'gitea']);
+}
+
+/**
+ * Makes the next migration of the comments fail for real: PostgreSQL refuses to change the type of a
+ * column that a view uses. A view for reports, created by hand, is a realistic reason.
+ */
+export async function breakMigration(): Promise<void> {
+  await sql('create view synthetic_report as select id, tree_path from comment');
 }
 
 /** Removes the containers and all data. */
@@ -83,11 +102,10 @@ export async function destroy(): Promise<void> {
 const DATABASE_FILE = 'database.dump';
 const FILES_FILE = 'files.tar.gz';
 
-/** Cold backup: Gitea is stopped, so the database and the files belong together. */
+/** Cold backup: Gitea must be stopped, so that the database and the files belong together. */
 export async function backup(directory: string): Promise<void> {
   const version = config.currentVersion;
   fs.mkdirSync(directory, { recursive: true });
-  await stop(version);
   await compose(version, ['exec', '-T', 'db', 'pg_dump', '-U', 'gitea', '-d', 'gitea', '--format=custom'], {
     output: fs.createWriteStream(path.join(directory, DATABASE_FILE)),
   });
@@ -113,19 +131,6 @@ export async function restore(directory: string): Promise<void> {
     input: fs.createReadStream(path.join(directory, DATABASE_FILE)),
   });
   await onVolume(version, 'tar -xzpf - -C /data', { input: fs.createReadStream(path.join(directory, FILES_FILE)) });
-}
-
-/** Tries to run a version on the current data and reports whether it became ready. */
-export async function attemptStart(version: string, seconds: number): Promise<{ ready: boolean; log: string }> {
-  const since = new Date().toISOString();
-  await compose(version, ['up', '-d', 'gitea']);
-  const deadline = Date.now() + seconds * 1000;
-  let ready = false;
-  while (!ready && Date.now() < deadline) {
-    ready = await fetch(`${baseURL}/api/healthz`, { signal: AbortSignal.timeout(2000) }).then((r) => r.status === 200, () => false);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  return { ready, log: await compose(version, ['logs', '--no-color', '--no-log-prefix', '--since', since, 'gitea']) };
 }
 
 export async function sha256(file: string): Promise<string> {

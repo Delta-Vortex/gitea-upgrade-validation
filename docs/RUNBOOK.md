@@ -9,6 +9,11 @@ The procedure that `npm run validate` executes, as commands for a Docker Compose
 1. Download the new image: `docker pull gitea/gitea:<new version>`.
 2. Check that the disk has room for a complete copy of the database and of `/data`.
 3. Decide who makes the decision about a rollback, and until when. See the last section.
+4. Look for database objects that were not created by Gitea, e.g. views for reports. A view on a changed column stops the migration:
+
+   ```bash
+   docker compose exec -T db psql -U gitea -d gitea -c "select viewname from pg_views where schemaname = 'public'"
+   ```
 
 ## Upgrade
 
@@ -29,6 +34,8 @@ docker compose up -d gitea
 docker compose logs -f gitea
 ```
 
+If the backup fails, stop there and start the old version again. Nothing was changed yet.
+
 Keep the backup files secret: they contain all code, password hashes and the configuration.
 
 **Checks**
@@ -37,6 +44,16 @@ Keep the backup files secret: they contain all code, password hashes and the con
 2. The log contains no line with `[E]` or `[F]`.
 3. `docker compose exec -T --user git gitea gitea doctor check --run check-db-version --run check-db-consistency` reports no problem.
 4. Log in, open a private repository, clone and push over HTTP and SSH, clone a wiki over SSH, repeat a workflow run, and trigger a mail.
+
+## If the new version does not start
+
+Do not repair the database during the maintenance window. Start the rollback if one of these happens:
+
+- The log contains a line with `[F]`. Gitea repeats a failed migration ten times, which takes about 35 seconds.
+- The container ends.
+- The version is not ready after the agreed time.
+
+A failed migration can leave the database **partly migrated**. Then the new version does not start, and the old one refuses the database too (FAIL-02).
 
 ## Rollback
 
