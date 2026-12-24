@@ -1,0 +1,24 @@
+{
+  "name": "gitea-upgrade-validation",
+  "version": "1.0.0",
+  "description": "Upgrade and rollback validation of Gitea on PostgreSQL with Docker Compose and Playwright",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.ts",
+    "validate:known-defects": "node scripts/validate.ts --known-defects",
+    "test:unit": "playwright test --project=unit",
+    "clean": "node scripts/clean.ts",
+    "report": "node scripts/open-report.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

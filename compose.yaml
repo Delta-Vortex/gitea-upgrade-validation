@@ -1,0 +1,62 @@
+# The installation under test. environment/deployment.ts sets the variables.
+# Every credential in this file is synthetic and only used on the test machine.
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:14}
+    environment:
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD: synthetic-db-password
+      POSTGRES_DB: gitea
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP on purpose: the temporary server of the first start only listens on the socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'gitea', '-d', 'gitea']
+      interval: 1s
+      timeout: 3s
+      retries: 90
+
+  gitea:
+    image: ${GITEA_IMAGE:-gitea/gitea}:${GITEA_VERSION:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      USER_UID: '1000'
+      USER_GID: '1000'
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: synthetic-db-password
+      GITEA__server__ROOT_URL: http://localhost:${HTTP_PORT:?}/
+      GITEA__server__SSH_DOMAIN: localhost
+      GITEA__server__SSH_PORT: ${SSH_PORT:?}
+      GITEA__server__SSH_LISTEN_PORT: '22'
+      GITEA__server__LFS_START_SERVER: 'true'
+      GITEA__server__LFS_JWT_SECRET: c3ludGhldGljLWxmcy1qd3Qtc2VjcmV0LTAwMDAwMDE
+      GITEA__security__INSTALL_LOCK: 'true'
+      GITEA__security__SECRET_KEY: synthetic-secret-key-for-upgrade-tests-only
+      GITEA__service__DISABLE_REGISTRATION: 'true'
+      GITEA__service__ENABLE_NOTIFY_MAIL: 'true'
+      GITEA__actions__ENABLED: 'true'
+      GITEA__webhook__ALLOWED_HOST_LIST: '*'
+      # Mail and webhooks go to small receivers inside the test process (support/receivers.ts).
+      GITEA__mailer__ENABLED: 'true'
+      GITEA__mailer__PROTOCOL: smtp
+      GITEA__mailer__SMTP_ADDR: host.docker.internal
+      GITEA__mailer__SMTP_PORT: ${SMTP_PORT:?}
+      GITEA__mailer__FROM: gitea@example.test
+      # The only scheduled task that needs the internet.
+      GITEA__cron_0x2E_update_checker__ENABLED: 'false'
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 127.0.0.1:${HTTP_PORT:?}:3000
+      - 127.0.0.1:${SSH_PORT:?}:22
+    volumes:
+      - gitea-data:/data
+
+volumes:
+  db-data:
+  gitea-data:
