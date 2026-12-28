@@ -4,15 +4,13 @@
 |---|---|---|---|---|
 | BUG-016 | An edit through the API silently removes settings of a webhook | High | INT-001, INT-008 | Exists |
 | BUG-017 | An event that is lost in a redirect is recorded as delivered | High | INT-004, INT-005 | Exists |
-| BUG-018 | Failed deliveries beyond the newest ten cannot be found or replayed in the web interface | High | INT-005 | Exists |
 | BUG-019 | A new secret sent through the API is ignored without an error | Medium | INT-008 | Exists |
 | BUG-020 | The assigned event of a new issue has invalid dates and is sent before the opened event | Medium | INT-002, INT-006 | Not reproduced |
-| BUG-021 | A normal restart ends a running delivery without a result and never repeats it | Medium | INT-004, INT-005 | Exists |
 | BUG-022 | The test button reports success but sends nothing to a webhook without push events | Low | INT-008 | Not assessed |
 
-**Environment:** Gitea 1.25.5, PostgreSQL 14, Docker Compose, Linux. See the [execution report](EXECUTION-REPORT.md#environment). **Reproducibility:** always. **Tests:** `tests/integration/integration-defects.spec.ts`, one or more for each defect. 1.27.3 was the newest version on 2026-12-28.
+**Environment:** Gitea 1.25.5, PostgreSQL 14, Docker Compose, Linux. See the [execution report](EXECUTION-REPORT.md#environment). **Reproducibility:** always. **Tests:** `tests/integration/integration-defects.spec.ts`, at least one for each defect. 1.27.3 was the newest version on 2026-12-28.
 
-**Basis:** Integration Engineering requires that no event is lost unnoticed. What Gitea does not promise is **not** reported as a defect: no automatic retry, no guaranteed order, a new delivery ID for a replay. See [DELIVERY-INVESTIGATION.md](DELIVERY-INVESTIGATION.md).
+**Basis:** A defect is behaviour that contradicts what Gitea itself reports or offers. Limits of the delivery that the documentation does not promise otherwise are **integration risks**, see [INTEGRATION-RISKS.md](INTEGRATION-RISKS.md) (decision of Integration Engineering, 2026-12-28). BUG-018 and BUG-021 were moved there as RISK-01 and RISK-02. Their numbers are not used again.
 
 **Preconditions** unless stated otherwise: a private repository, a webhook for issue events, a receiver that answers with 200.
 
@@ -51,26 +49,6 @@
 
 **Evidence:** [the delivery history](evidence/BUG-017-redirect-shown-as-success.png) of an event that was lost.
 
-## BUG-018 - Failed deliveries beyond the newest ten cannot be found or replayed in the web interface
-
-**Severity:** High. After an outage with more than ten events, the older failures are invisible, and the only way to replay a delivery is this page.
-
-1. Let the receiver fail.
-2. Cause twelve events.
-3. Open the webhook.
-
-**Expected:** All failed deliveries can be found and replayed.
-
-**Actual:** Only the newest ten deliveries are listed, successful or not. There are no further pages, `?page=2` shows the same ones, and the API has no delivery history. Ten newer successful deliveries are enough to hide a failure.
-
-**Also:** The coloured dot in the list of webhooks only shows the last result. It is [green again](evidence/M-04-list-green-although-event-lost.png) after the next success.
-
-**Probable cause:** `checkWebhook()` in `routers/web/repo/setting/webhook.go` always reads page 1.
-
-**Workaround:** Find the failures with [04-delivery-status.sql](../../sql/integration/04-delivery-status.sql) and replay them with their ID, see the [investigation](DELIVERY-INVESTIGATION.md#recovery-procedure). A larger `PAGING_NUM` in the section `webhook` should show more entries (not tested).
-
-**Evidence:** [ten of 16 failures](evidence/BUG-018-only-ten-of-16-failures.png)
-
 ## BUG-019 - A new secret sent through the API is ignored without an error
 
 **Severity:** Medium. After a leaked secret, the administrator believes that it was replaced.
@@ -98,24 +76,6 @@
 **Probable cause:** `NewIssue()` in `services/issue/issue.go` notifies about the assignee before the issue is completely saved.
 
 **Workaround:** The receiver must accept events of unknown issues and must not use these dates.
-
-## BUG-021 - A normal restart ends a running delivery without a result and never repeats it
-
-**Severity:** Medium. At most one event for each webhook worker and restart.
-
-1. Let the receiver answer after two seconds. The limit is five.
-2. Create an issue and stop Gitea with `docker compose stop -t 60` as soon as the receiver has the event.
-3. Start Gitea.
-
-**Expected:** Gitea waits for the running delivery (`GRACEFUL_HAMMER_TIME` is 60 seconds by default) or repeats it later.
-
-**Actual:** Gitea ends after about 0.3 seconds. The delivery is marked as failed without a response and is not sent again. Events that were still waiting are sent after the start (test REC-06).
-
-**Probable cause:** The stop signal also cancels the main context of the program, so it does not wait for the running work.
-
-**Workaround:** After every restart, look for the outcome `interrupted` with 04-delivery-status.sql.
-
-**Evidence:** [the history](evidence/M-07-interrupted-delivery.png) has no reason, and the [list of webhooks](evidence/M-07-list-green-after-crash.png) stays green. Both pictures were made after a crash, which has the same result (test REC-05).
 
 ## BUG-022 - The test button reports success but sends nothing to a webhook without push events
 

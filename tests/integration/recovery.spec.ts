@@ -125,7 +125,7 @@ test.describe('Recovery', () => {
     const measured = `order after the restart: ${hook.received.map((d) => d.payload.comment?.body ?? d.payload.action).join(', ')}`;
     test.info().annotations.push({ type: 'measured', description: measured });
     console.log(measured);
-    // The delivery that was running has no result (BUG-021). Nothing else is open.
+    // The delivery that was running has no result (RISK-02). Nothing else is open.
     expect((await hook.status()).filter((row) => row.action !== 'opened')).toEqual([]);
   });
 
@@ -157,9 +157,45 @@ test.describe('Recovery', () => {
       return (await hook.status()).length;
     };
     expect(await cleanUp(), 'records after the clean-up on the same day').toBe(1);
-    // The only write access to the database in this suite: it makes this one record eight days old.
+    // Makes this one record eight days old.
     await sql(`update hook_task set delivered = delivered - 8 * 86400 * 1000000000::bigint where hook_id = ${hook.id}`);
     expect(await cleanUp(), 'records after the clean-up eight days later').toBe(0);
     expect((await reconcile('02-activity-vs-events', hook.id))).toMatchObject([{ activity: 'opened', records: 1, events: 0, missing: 1 }]);
+  });
+
+  // Two limits of the delivery, recorded as integration risks. The tests notice when Gitea changes them.
+  test('REC-09 the web page lists only the newest ten deliveries, SQL finds all', { tag: '@INT-005' }, async ({ as, newHook, pageAs, receiver, repo }) => {
+    const hook = await newHook();
+    receiver.answer(hook.path, { status: 503 });
+    const on = issues(as.alice, repo);
+    const { number } = await on.create();
+    for (let i = 1; i < 12; i++) await on.comment(number, `Comment ${i}`);
+    const failed = await waitFor('twelve failures', async () => {
+      const rows = await hook.status();
+      return rows.length === 12 && rows.every((row) => row.outcome === 'failed') && rows;
+    });
+    const newest = failed.map((row) => row.uuid).slice(-10).sort();
+    for (const path of [hook.page, `${hook.page}?page=2`]) {
+      const page = await pageAs('alice', path);
+      const shown = (await page.locator('button.show-panel').allTextContents()).map((text) => text.trim());
+      expect(shown.sort(), path).toEqual(newest);
+    }
+    expect((await as.alice.get(`/repos/${repo}/hooks/${hook.id}/deliveries`)).status, 'delivery history in the API').toBe(404);
+  });
+
+  test('REC-10 a delivery that runs during a normal restart is not repeated, but can be found and replayed', { tag: ['@INT-004', '@INT-005'] }, async ({ as, newHook, receiver, replay, repo }) => {
+    const hook = await newHook();
+    receiver.answer(hook.path, { delayMs: 2000 }); // far below the time limit of five seconds
+    await issues(as.alice, repo).create();
+    await hook.waitFor(1);
+    await stop(config.targetVersion);
+    receiver.answer(hook.path);
+    await start(config.targetVersion);
+    await pause(10);
+    expect(hook.received).toHaveLength(1);
+    const open = await hook.status();
+    expect(open).toMatchObject([{ action: 'opened', outcome: 'interrupted', recovered: false }]);
+    await replay(hook, open[0].uuid);
+    await waitFor('the replay is recorded', async () => (await hook.status())[0].recovered);
   });
 });

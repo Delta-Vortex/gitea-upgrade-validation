@@ -1,54 +1,53 @@
 # Release Recommendation - Webhook Integration, Gitea 1.25.5 (QA-014)
 
-**Recommendation: not ready for wider use yet.** The events are complete and correct in normal operation. But events can be lost unnoticed, and Integration Engineering allows no unnoticed loss.
+**Recommendation: webhooks alone are not ready for wider use. Webhooks together with a regular reconciliation through the API can meet the requirements.** This was shown in the test environment. Approve the wider use when the conditions below are met.
 
-Date: 2026-12-28. Details: [investigation](DELIVERY-INVESTIGATION.md), [SQL results](SQL-RECONCILIATION.md), [defects](BUG-REPORTS.md), [execution report](EXECUTION-REPORT.md).
+Date: 2026-12-28. Details: [investigation](DELIVERY-INVESTIGATION.md), [risks](INTEGRATION-RISKS.md), [defects](BUG-REPORTS.md), [SQL results](SQL-RECONCILIATION.md), [execution report](EXECUTION-REPORT.md).
 
 ## Where do the discrepancies come from?
 
 | Origin | Finding |
 |---|---|
-| **Records of Gitea** | Complete. Every tested change of an issue had its event, also with rapid and simultaneous changes |
+| **Records of Gitea** | Complete. Every tested change of status, title, text and comments had its event, also with rapid and simultaneous changes |
 | **Settings in Gitea** | An edit through the API can switch off the issue events without a message (BUG-016) |
 | **Delivery** | One attempt, no retry, no guaranteed order. This explains missing events after outages and wrong status values |
-| **Receiver** | Not available. A slow answer, a redirect or a status that is copied from the event without a check each produce the reported symptoms |
+| **Receiver** | Not available. A slow answer, a redirect, or copying the status from the event each produce the reported symptoms |
 
 Which of these causes occurred in production cannot be decided without its logs.
 
 ## Requirements
 
-| Requirement | Result |
-|---|---|
-| No unnoticed loss | **Not met**: BUG-016, BUG-017, deactivated webhooks, clean-up after seven days |
-| Failed deliveries can be identified | **Partly**: on the web page only the newest ten (BUG-018), completely with SQL |
-| Failed deliveries can be recovered | **Partly**: by hand, within seven days |
-| At most 10 seconds in normal operation | **Met**: at most 1.7 seconds |
-| Duplicates and order | Not guaranteed by Gitea. Safeguards needed in the receiver |
+| Requirement | Webhooks alone | With reconciliation through the API |
+|---|---|---|
+| No unnoticed loss | **Not met**: BUG-016, BUG-017, RISK-07 | Met for the current status, title and due date (API-03, API-05, API-06) |
+| Failed deliveries can be identified and recovered | **Partly**: by hand, web page only the newest ten | The current status does not depend on the deliveries any more |
+| Outage of up to 24 hours | Met: the failed events can be replayed (API-04) | Met |
+| Recovery after more than seven days | **Not met**: the events are deleted | Met (API-05) |
+| Current due date | **Not met**: no event | Met, as fresh as the interval of the reads (API-01) |
+| Correct status in spite of duplicates and changed order | **Not met** | Met (API-10) |
+| At most 10 seconds in normal operation | Met: at most 1.7 seconds | Met for events. Changes without an event wait for the next read |
 
 ## Conditions for the approval
 
-1. **Reconciliation with an alarm.** Run 02 and 04 regularly against production, at least once a day, and compare the issues with the reporting service. Without this, "no unnoticed loss" cannot be met with 1.25.5.
-2. **The receiver is checked against the [safeguards](DELIVERY-INVESTIGATION.md#what-the-receiver-needs)**: it reads the current issue from the API, answers at once, never redirects and checks the signature.
-3. **An agreed [recovery procedure](DELIVERY-INVESTIGATION.md#recovery-procedure)** with a responsible person, tested once with the real receiver.
-4. **A rule for changes of the webhook:** on the web page, or through the API with all settings. Afterwards check the events and send a real test issue.
+1. **The receiver reads the current issue from the API after every event**, and reads the changes regularly. A complete read runs daily, and after an outage, a restart or a change of the webhook. [Procedure](DELIVERY-INVESTIGATION.md#reconciliation-through-the-api)
+2. **Integration Engineering runs the daily reconciliation** and gets an alarm when it finds differences.
+3. **The receiver is checked against the other [safeguards](DELIVERY-INVESTIGATION.md#what-the-receiver-needs)**: it answers at once, never redirects and checks the signature.
+4. **A rule for changes of the webhook:** on the web page, or through the API with all settings, because of BUG-016. Afterwards a complete read.
+5. The whole procedure is tested once with the real receiver.
 
-A limited pilot with a few repositories is possible once condition 1 is in place.
+Changes of the receiver are not part of this ticket. A limited pilot with a few repositories is possible when conditions 1 and 2 are in place.
 
 ## Remaining risks
 
 | Risk | Consequence |
 |---|---|
-| Number of workers in production unknown | Several workers change the order. One worker lets a hanging receiver delay all webhooks |
-| Due date, lock and pin have no event | Reports about them stay wrong |
-| Every restart or crash can interrupt running deliveries (BUG-021) | Check with 04 after every restart |
-| The replay of old deliveries uses an address that is not part of the documented API | It can change with an upgrade |
-| An upgrade does not solve the main problems | BUG-016 to BUG-019 and BUG-021 also exist in 1.27.3 |
+| Performance of the reads with many repositories and issues | Not measured. Decide the interval after a test with realistic data |
+| The number of webhook workers in production is unknown | RISK-09. With condition 1, only the delay matters |
+| An upgrade does not solve the main problems | BUG-016, BUG-017, BUG-019, RISK-01 and RISK-02 also exist in 1.27.3 |
 
-## Questions to Integration Engineering
+## Follow-up
 
-1. Who operates the reconciliation, and may it read the production database?
-2. Can the receiver read issues from the API instead of using the status in the event?
-3. Can the logs and the address of the production receiver be provided, to find out which cause really occurred?
-4. How long may an outage last? This decides whether seven days in `cleanup_hook_task_table` are sufficient.
-5. Do the reports need the due date?
-6. Who reports the defects to the Gitea project? Whether it already knows them was not researched.
+1. Request the logs and the address of the production receiver, to find out which cause really occurred.
+2. Decide how old a due date may be. This gives the interval of the reads.
+3. Arrange an approved read-only account, a replica or an export for the reconciliation in production.
+4. Report the defects to the Gitea project. Whether it already knows them was not researched.

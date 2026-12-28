@@ -17,8 +17,11 @@ The queries compare three sources, independently of the API of Gitea:
 | `05-repeated-events.sql` | Which content exists more than once? | No rows |
 | `06-delivery-order.sql` | Did a newer event end before an older one? | No rows |
 | `07-received-vs-records.sql` | Does the receiver have the same information as Gitea? | No rows |
+| `08-mirror-vs-records.sql` | Is a downstream copy of the issues correct: status, title, due date, deleted issues? | No rows |
 
-Files 01 to 06 only need the database of Gitea and can also be used in production. 07 needs a list of the received events.
+Files 01 to 06 only need the database of Gitea. 07 needs a list of the received events and 08 the downstream copy.
+
+Integration Engineering runs the daily reconciliation. In production, the queries need an approved read-only account, a replica or an export. QA has no direct access and validates them only in the test environment.
 
 ## Read-only access
 
@@ -30,7 +33,7 @@ By hand, on an installation that `npm run integrate -- --keep` has left running:
 docker exec -i gitea-upgrade-db-1 psql -U reconciler -d gitea -v hook_id=1 < sql/integration/04-delivery-status.sql
 ```
 
-`npm run clean` removes the installation. The test suite uses write access once: REC-08 makes one record eight days old to test the clean-up.
+`npm run clean` removes the installation. The test suite uses write access only in REC-08, API-04 and API-05: they make records of deliveries older to test the clean-up.
 
 ## Results
 
@@ -45,6 +48,7 @@ docker exec -i gitea-upgrade-db-1 psql -U reconciler -d gitea -v hook_id=1 < sql
 | Answer too late, then replay | REC-03 | `repeated: 2 times with 2 delivery IDs` |
 | Old event replayed last | REC-04 | `wrong final status: received closed, record open` |
 | Webhook deactivated for one change | REC-07 | 02 finds `closed`: 1 record, 0 events. 04 finds nothing |
+| Copy kept through the API: due dates, outage, redirect, deactivated webhook, lost subscription, deleted issue | API-01 to API-10 | 08 finds every difference before the read, and none afterwards |
 | Failure older than seven days | REC-08 | 02 finds the missing event. 04 finds nothing any more |
 
 **Do the queries notice a problem?** SQL-02 changes a correct journal and expects each kind of discrepancy: missing, repeated, altered, unknown, out of order, wrong final status.
@@ -54,5 +58,5 @@ docker exec -i gitea-upgrade-db-1 psql -U reconciler -d gitea -v hook_id=1 < sql
 - Gitea stores no link between a replay and its original. The queries compare the content. Two real changes with identical content in the same second look like a replay, so `recovered` can be wrong in this rare case.
 - 02 counts a replay as an additional event, so `missing` is negative after a replay and can hide a gap of the same kind. Use 04 first.
 - 02 does not cover labels and milestones, and Gitea keeps only a limited history of edited texts.
-- An event that was lost in a redirect is "delivered" for 04 (BUG-017). Only 07 or a comparison with the downstream system finds it.
+- An event that was lost in a redirect is "delivered" for 04 (BUG-017). Only 07 or 08 finds it.
 - The queries were written for PostgreSQL and the tables of 1.25.5. They were not measured on a large database.

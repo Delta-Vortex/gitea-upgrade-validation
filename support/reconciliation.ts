@@ -7,7 +7,7 @@ import { journalForSql, type Received } from './webhook-receiver.ts';
 /** The files in sql/integration/. Each one contains a single SELECT and can also be used by hand. */
 export type Query =
   | '01-payload-vs-records' | '02-activity-vs-events' | '03-activity-without-event' | '04-delivery-status'
-  | '05-repeated-events' | '06-delivery-order' | '07-received-vs-records';
+  | '05-repeated-events' | '06-delivery-order' | '07-received-vs-records' | '08-mirror-vs-records';
 
 export const READER = 'reconciler';
 
@@ -34,11 +34,12 @@ export async function readOnly(query: string): Promise<string> {
 const quoted = (text: string) => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 
 /** Runs one of the reconciliation files and returns its rows. */
-export async function reconcile(query: Query, hook: number, received: Received[] = []): Promise<any[]> {
+export async function reconcile(query: Query, hook: number, received: Received[] = [], mirror: object[] = []): Promise<any[]> {
   const text = fs.readFileSync(path.join(root, 'sql', 'integration', `${query}.sql`), 'utf8').trim().replace(/;$/, '');
   return JSON.parse(await readOnly(`
 \\set hook_id ${hook}
 \\set received ${quoted(journalForSql(received))}
+\\set mirror ${quoted(JSON.stringify(mirror))}
 select coalesce(json_agg(result), '[]') from (
 ${text}
 ) result;`));

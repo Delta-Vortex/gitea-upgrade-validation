@@ -1,6 +1,4 @@
 import { createHmac } from 'node:crypto';
-import { config } from '../../environment/config.ts';
-import { start, stop } from '../../environment/deployment.ts';
 import { expectBehaviour, knownDefect } from '../../support/known-defect.ts';
 import { waitFor } from '../../support/process.ts';
 import { expect, issues, pause, test } from '../../support/integration.ts';
@@ -44,31 +42,6 @@ for (const status of [301, 302, 303]) {
   });
 }
 
-test('every failed delivery can be found in the web interface', {
-  ...knownDefect('BUG-018', '10 of 12 failed deliveries are shown, page 2 shows the same ones, API: 404'), tag: '@INT-005',
-}, async ({ as, newHook, pageAs, receiver, repo }) => {
-  const hook = await newHook();
-  receiver.answer(hook.path, { status: 503 });
-  const { number } = await issues(as.alice, repo).create();
-  for (let i = 1; i < 12; i++) await issues(as.alice, repo).comment(number, `Comment ${i}`);
-  const failed = (await waitFor('twelve failures', async () => {
-    const rows = await hook.status();
-    return rows.length === 12 && rows.every((row) => row.outcome === 'failed') && rows;
-  })).map((row) => row.uuid);
-  const shown = async (path: string) => {
-    const page = await pageAs('alice', path);
-    const uuids = await page.locator('button.show-panel').allTextContents();
-    expect(uuids.length, 'entries in the history').toBeGreaterThan(0);
-    return uuids.map((text) => text.trim());
-  };
-  const first = await shown(hook.page);
-  const second = await shown(`${hook.page}?page=2`);
-  const found = new Set([...first, ...second]);
-  const more = second.join() === first.join() ? 'page 2 shows the same ones' : 'page 2 shows others';
-  const api = (await as.alice.send('GET', `/repos/${repo}/hooks/${hook.id}/deliveries`)).status;
-  expectBehaviour(failed.every((uuid) => found.has(uuid)) ? 'all are shown' : `${failed.filter((uuid) => found.has(uuid)).length} of 12 failed deliveries are shown, ${more}, API: ${api}`, 'all are shown');
-});
-
 test('a new secret sent through the API is used', {
   ...knownDefect('BUG-019', 'answer 200, signed with the old secret'), tag: '@INT-008',
 }, async ({ as, newHook, repo }) => {
@@ -89,23 +62,6 @@ test('a new issue with an assignee sends valid events in a usable order', {
   const today = Date.now() - 86_400_000;
   const observed = hook.received.map(({ payload: { action, issue } }) => `${action} (created ${Date.parse(issue.created_at) > today ? 'today' : issue.created_at.slice(0, 4)})`);
   expectBehaviour(observed.join(', '), 'opened (created today), assigned (created today)');
-});
-
-test('a normal restart does not lose the result of a running delivery', {
-  ...knownDefect('BUG-021', '1 attempt, recorded as interrupted'), tag: ['@INT-004', '@INT-005'],
-}, async ({ as, newHook, receiver, repo }) => {
-  const hook = await newHook();
-  receiver.answer(hook.path, { delayMs: 2000 }); // far below the time limit of five seconds
-  await issues(as.alice, repo).create();
-  await hook.waitFor(1);
-  await stop(config.targetVersion); // Docker allows 60 seconds
-  receiver.answer(hook.path);
-  await start(config.targetVersion);
-  await pause(10);
-  const [row] = await hook.status();
-  const attempts = hook.received.length;
-  // Finishing the delivery and repeating it are both correct.
-  expectBehaviour(row ? `${attempts} attempt${attempts === 1 ? '' : 's'}, recorded as ${row.outcome}` : 'recorded as delivered', 'recorded as delivered');
 });
 
 test('the test button sends an event or says that it cannot', {

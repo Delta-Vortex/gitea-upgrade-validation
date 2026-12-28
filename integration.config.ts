@@ -12,7 +12,7 @@ const KNOWN_DEFECTS = '**/integration-defects.spec.ts';
 const projects = [
   { name: 'one-worker', testIgnore: KNOWN_DEFECTS, use: { webhookWorkers: 1 } },
   // What depends on parallel deliveries, and the reconciliation again.
-  { name: 'several-workers', testMatch: ['**/ordering.spec.ts', '**/reconciliation.spec.ts'], use: { webhookWorkers: 4 } },
+  { name: 'several-workers', testMatch: ['**/ordering.spec.ts', '**/reconciliation.spec.ts', '**/mirror.spec.ts'], use: { webhookWorkers: 4 } },
   // Red while the defects exist (docs/integration/BUG-REPORTS.md).
   { name: 'known-defects', testMatch: KNOWN_DEFECTS, use: { webhookWorkers: 1 } },
 ] satisfies PlaywrightTestConfig<object, IntegrationOptions>['projects'];
