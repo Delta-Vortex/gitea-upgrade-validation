@@ -6,7 +6,7 @@ Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing install
 
 **Issue workflow in 1.25.5 (QA-013): not approved for wider use yet.** It works with a mouse, by touch and on small screens, but not reliably with a keyboard or a screen reader. See the [recommendation](docs/acceptance/RECOMMENDATION.md).
 
-**Webhook integration in 1.25.5 (QA-014): webhooks alone are not ready for wider use.** Together with a regular reconciliation through the API they met the requirements in the test environment. See the [recommendation](docs/integration/RECOMMENDATION.md).
+**Webhook integration in 1.25.5 (QA-014): webhooks alone are not ready for wider use.** Together with a regular reconciliation through the API they met the requirements for the current state of the issues in the test environment, but not for the complete history of the events. See the [recommendation](docs/integration/RECOMMENDATION.md).
 
 Upgrade, QA-011:
 

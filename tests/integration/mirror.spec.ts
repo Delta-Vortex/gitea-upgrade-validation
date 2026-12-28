@@ -1,7 +1,7 @@
 import { sql } from '../../environment/deployment.ts';
 import { PASSWORD } from '../../seed/accounts.ts';
 import { Api } from '../../support/api.ts';
-import { IssueMirror } from '../../support/issue-mirror.ts';
+import { IssueMirror, type Reader } from '../../support/issue-mirror.ts';
 import { waitFor } from '../../support/process.ts';
 import { reconcile } from '../../support/reconciliation.ts';
 import { expect, issues, pause, test, type Hook } from '../../support/integration.ts';
@@ -10,6 +10,22 @@ const HOUR = 3600;
 /** Makes the recorded deliveries older. The issues are not changed. */
 const age = (hook: Hook, hours: number) => sql(`update hook_task set delivered = delivered - ${hours * HOUR} * 1000000000::bigint where hook_id = ${hook.id}`);
 const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000);
+
+/** The start of the current second, because the API filters by whole seconds. */
+const thisSecond = () => new Date(Math.floor(Date.now() / 1000) * 1000);
+const isList = (path: string) => path.includes('/issues?');
+
+/** The real API, but a test can hold back or replace single answers. */
+function controlled(api: Reader, intercept: (path: string, answer: () => ReturnType<Reader['get']>) => ReturnType<Reader['get']>): Reader {
+  return { get: (path) => intercept(path, () => api.get(path)) };
+}
+
+/** A point that a test opens. */
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => { open = resolve; });
+  return { open, opened };
+}
 
 // The API as the source of the current status (decision of Integration Engineering). These tests check
 // that the recommendation for the downstream service works. The result is always compared with SQL.
@@ -204,5 +220,188 @@ test.describe('Reconciliation through the API', () => {
     expect(copied).toContain('repeated');
     // ... and the copy that reads the issue again is correct.
     expect(await mirror.differences(hook.id), `${webhookWorkers} worker(s)`).toEqual([]);
+  });
+
+  test('API-11 after failed reads, the next read of the same issue works again', { tag: ['@INT-005', '@INT-009'] }, async ({ as, newHook, repo }) => {
+    const hook = await newHook();
+    const on = issues(as.alice, repo);
+    await on.create();
+    let failure: 'none' | 'network' | 'status' | 'hanging' = 'none';
+    const mirror = new IssueMirror(controlled(as.alice, async (_, answer) => {
+      if (failure === 'network') throw new Error('connection refused');
+      if (failure === 'status') return { status: 503, body: null };
+      if (failure === 'hanging') return new Promise(() => {});
+      return answer();
+    }), repo, 500);
+    await mirror.readAll();
+    let state = 'open';
+    for (const [kind, message] of [['network', /refused/], ['status', /status 503/], ['hanging', /No answer/]] as const) {
+      state = state === 'open' ? 'closed' : 'open';
+      await on.edit(1, { state });
+      const before = mirror.requests;
+      failure = kind;
+      // Two events arrive while the API does not work. Both reads are really tried.
+      const results = await Promise.allSettled([mirror.refresh(1), mirror.refresh(1)]);
+      expect(results.map((r) => r.status === 'rejected' && message.test(r.reason.message)), kind).toEqual([true, true]);
+      expect(mirror.requests - before, `${kind}: requests`).toBe(2);
+      expect(await mirror.differences(hook.id), `${kind}: the old value is kept`).toMatchObject([{ issue: 1, field: 'state' }]);
+      failure = 'none';
+      await mirror.refresh(1);
+      expect(await mirror.differences(hook.id), `${kind}: after the next event`).toEqual([]);
+    }
+  });
+
+  test('API-12 a failed reconciliation changes nothing and can be repeated', { tag: ['@INT-005', '@INT-009'] }, async ({ as, newHook, repo }) => {
+    const hook = await newHook();
+    const on = issues(as.alice, repo);
+    for (let i = 1; i <= 60; i++) await on.create({ title: `Issue ${i}` }); // two pages
+    let failing = false;
+    const mirror = new IssueMirror(controlled(as.alice, (path, answer) => {
+      if (failing && (path.includes('page=2') || !isList(path))) throw new Error('connection refused');
+      return answer();
+    }), repo);
+    await mirror.readAll();
+    await pause(2);
+    const since = thisSecond();
+    for (let i = 1; i <= 55; i++) await on.edit(i, { title: `New title ${i}` });
+    await on.remove(60);
+    const before = JSON.stringify([...mirror.issues]);
+    failing = true;
+    await expect(mirror.refresh(1)).rejects.toThrow('refused'); // an event whose read fails
+    await expect(mirror.readChanges(since)).rejects.toThrow('refused');
+    await expect(mirror.readAll()).rejects.toThrow('refused');
+    expect(JSON.stringify([...mirror.issues]), 'copy after the failures').toBe(before);
+    failing = false;
+    expect(await mirror.readChanges(since)).toHaveLength(55); // also corrects the failed read of issue 1
+    expect(await mirror.differences(hook.id)).toEqual([{ issue: 60, field: 'exists', mirror: 'true', record: 'false' }]);
+    await mirror.readAll();
+    expect(await mirror.differences(hook.id)).toEqual([]);
+  });
+
+  for (const method of ['readAll', 'readChanges'] as const) {
+    test(`API-13 an event during ${method} is not replaced by the older list`, { tag: ['@INT-006', '@INT-007', '@INT-009'] }, async ({ as, newHook, repo }) => {
+      const hook = await newHook();
+      const on = issues(as.alice, repo);
+      const start = thisSecond();
+      for (const title of ['Closed', 'Deleted', 'Not changed']) await on.create({ title });
+      const answered = gate();
+      const release = gate();
+      let hold = false;
+      const mirror = new IssueMirror(controlled(as.alice, async (path, answer) => {
+        const result = await answer();
+        if (hold && isList(path) && path.includes('page=1')) {
+          answered.open(); // Gitea has answered with the old values, but the answer is still on its way
+          await release.opened;
+        }
+        return result;
+      }), repo);
+      await mirror.readAll();
+      hold = true;
+      const reconciliation = mirror[method](start);
+      await answered.opened;
+      await on.close(1);
+      await on.remove(2);
+      await on.create({ title: 'New' });
+      await Promise.all([1, 2, 4].map((number) => mirror.refresh(number)));
+      expect(await mirror.differences(hook.id), 'after the events').toEqual([]);
+      release.open();
+      await reconciliation;
+      expect(await mirror.differences(hook.id), 'after the older list').toEqual([]);
+    });
+  }
+
+  test('API-14 a slow read after an event does not replace the newer list', { tag: ['@INT-006', '@INT-007', '@INT-009'] }, async ({ as, newHook, repo }) => {
+    const hook = await newHook();
+    const on = issues(as.alice, repo);
+    await on.create();
+    const answered = gate();
+    const release = gate();
+    let hold = true;
+    const mirror = new IssueMirror(controlled(as.alice, async (path, answer) => {
+      const result = await answer();
+      if (hold && !isList(path)) {
+        hold = false;
+        answered.open();
+        await release.opened;
+      }
+      return result;
+    }), repo);
+    const slow = mirror.refresh(1); // reads "open"
+    await answered.opened;
+    await on.close(1);
+    await mirror.readAll(); // reads "closed"
+    release.open();
+    await slow;
+    expect(mirror.issues.get(1)!.state).toBe('closed');
+    expect(await mirror.differences(hook.id)).toEqual([]);
+  });
+
+  test('API-15 reconciliation during continuous changes ends with a correct copy', { tag: ['@INT-006', '@INT-007', '@INT-009'] }, async ({ as, newHook, receiver, repo }) => {
+    const hook = await newHook();
+    const on = issues(as.alice, repo);
+    for (let i = 1; i <= 8; i++) await on.create({ title: `Issue ${i}` });
+    await hook.waitFor(8);
+    const reads: Promise<void>[] = [];
+    // Every answer of the API is delayed by a different time, so that they overtake each other.
+    let n = 0;
+    const mirror = new IssueMirror(controlled(as.alice, async (_, answer) => {
+      const result = await answer();
+      await pause([0.3, 0, 0.15, 0.05][n++ % 4]);
+      return result;
+    }), repo);
+    receiver.answer(hook.path, ({ payload }) => {
+      reads.push(mirror.refresh(payload.issue.number));
+      return {};
+    });
+    let changing = true;
+    const reconciling = (async () => { while (changing) await mirror.readAll(); })();
+    for (let round = 0; round < 6; round++) {
+      await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((number) => on.edit(number, { state: round % 2 ? 'open' : 'closed', title: `Issue ${number}, round ${round}` })));
+    }
+    await hook.waitFor(8 + 6 * 16, 60);
+    changing = false;
+    await reconciling;
+    await Promise.all(reads);
+    expect(await mirror.differences(hook.id)).toEqual([]);
+  });
+
+  test('API-16 the current status can be restored, but not the complete history of the events', { tag: ['@INT-005', '@INT-009'] }, async ({ as, newHook, receiver, repo }) => {
+    const hook = await newHook();
+    const on = issues(as.alice, repo);
+    await on.create({ title: 'First title', body: 'First text' });
+    await hook.waitFor(1);
+    const mirror = new IssueMirror(as.alice, repo);
+    await receiver.offline();
+    await on.edit(1, { title: 'Second title' });
+    await on.edit(1, { body: 'Second text' });
+    await on.edit(1, { body: 'Third text' });
+    const kept = await on.comment(1, 'First version of the comment');
+    await on.editComment(kept.id, 'Second version of the comment');
+    const deleted = await on.comment(1, 'Deleted comment');
+    await on.deleteComment(deleted.id);
+    await on.close(1);
+    await on.reopen(1);
+    await on.create({ title: 'Deleted issue' });
+    await on.remove(2);
+    await hook.settled();
+    expect((await hook.status()).map((row) => `${row.event_type} ${row.action}`), 'events that nobody has received').toEqual([
+      'issues edited', 'issues edited', 'issues edited', 'issue_comment created', 'issue_comment edited', 'issue_comment created',
+      'issue_comment deleted', 'issues closed', 'issues reopened', 'issues opened', 'issues deleted',
+    ]);
+    await receiver.online();
+
+    // The current status is complete ...
+    await mirror.readAll();
+    expect(await mirror.differences(hook.id)).toEqual([]);
+    // ... and the timeline contains the changes of the title and the status.
+    const timeline = await as.alice.ok('GET', `/repos/${repo}/issues/1/timeline`);
+    expect(timeline.map((entry: any) => entry.type)).toEqual(['change_title', 'comment', 'close', 'reopen']);
+    // Not in the API any more: older texts, the deleted comment and the deleted issue.
+    const issue = await as.alice.ok('GET', `/repos/${repo}/issues/1`);
+    const everything = JSON.stringify([timeline, issue, await as.alice.ok('GET', `/repos/${repo}/issues/comments`)]);
+    expect(everything).toContain('Third text');
+    expect(everything).toContain('Second version of the comment');
+    for (const lost of ['First text', 'Second text', 'First version of the comment', 'Deleted comment', 'Deleted issue']) expect(everything).not.toContain(lost);
+    expect((await as.alice.get(`/repos/${repo}/issues/2`)).status).toBe(404);
   });
 });

@@ -6,13 +6,13 @@
 
 | Project | Webhook workers | Result |
 |---|---|---|
-| `one-worker` | 1 | 52 of 52 passed |
-| `several-workers` | 4 | 18 of 18 passed. The same tests as above, those that depend on the order or on the API |
+| `one-worker` | 1 | 63 of 63 passed |
+| `several-workers` | 4 | 29 of 29 passed. The same tests as above, those that depend on the order or on the API |
 | `known-defects` | 1 | 7 of 7 fail as registered: BUG-016, BUG-017, BUG-019, BUG-020, BUG-022 |
 
 The number of workers was read from the page of the queue in Gitea (ORD-01).
 
-**CI** with the official images: the job `integration` passed for the first version of this pull request (40 and 8 tests, without API-01 to API-10, REC-09 and REC-10). For the current version, see the checks of the pull request.
+**CI** with the official images: the job `integration` passed for the two earlier versions of this pull request, the second one with 52 and 18 tests. For the current version, see the checks of the pull request.
 
 ### Results by criterion
 
@@ -20,13 +20,13 @@ The number of workers was read from the page of the queue in Gitea (ORD-01).
 |---|---|---|---|---|
 | INT-001 Events | 8 | BUG-016 | RISK-08 | All steps of an issue send their event. Due date, lock and pin never do |
 | INT-002 Content | 4 | BUG-020 | - | Matches the records, except the dates of one event |
-| INT-003 SQL against the records | 3 | - | - | No unexplained difference |
+| INT-003 SQL against the records | 6 | - | - | No unexplained difference |
 | INT-004 Errors, timeout, outage | 10 | BUG-017 | RISK-02, RISK-03 | One attempt, never repeated |
-| INT-005 Find and recover | 16 | BUG-017 | RISK-01, RISK-06, RISK-07 | Not completely with webhooks alone. Completely together with the API |
-| INT-006 Duplicates, replay, order | 8 | BUG-020 | RISK-04, RISK-05, RISK-09 | Order is not guaranteed. A replay has a new ID |
-| INT-007 Rapid updates | 6 | - | RISK-04 | Nothing is missing or repeated. The order can differ |
+| INT-005 Find and recover | 19 | BUG-017 | RISK-01, RISK-06, RISK-07 | Not completely with webhooks alone. Together with the API, the current state can always be restored, the history of the events cannot |
+| INT-006 Duplicates, replay, order | 14 | BUG-020 | RISK-04, RISK-05, RISK-09 | Order is not guaranteed. A replay has a new ID |
+| INT-007 Rapid updates | 11 | - | RISK-04 | Nothing is missing or repeated. The order can differ |
 | INT-008 Filters, signature | 10 | BUG-016, BUG-019, BUG-022 | - | Filters and signature are correct. Edits through the API are not |
-| INT-009 Reproducible reconciliation | 16 | - | - | Finds every kind of discrepancy |
+| INT-009 Reproducible reconciliation | 27 | - | - | Finds every kind of discrepancy. What cannot be decided is reported as unclear |
 | INT-010 Regression in CI | - | - | - | Own workflow. The existing workflows gave the expected results |
 
 A test can belong to several criteria. The risks are described in [INTEGRATION-RISKS.md](INTEGRATION-RISKS.md).
@@ -39,7 +39,7 @@ A test can belong to several criteria. The risks are described in [INTEGRATION-R
 | Longest delay in a burst of 41 events | 1.3 to 1.7 s | 10 s |
 | Delay behind three hanging deliveries, one worker | 15.1 to 15.3 s | Exceeded, but not normal operation |
 | Recovery of 15 events by replay | 0.6 to 1.1 s | Measured separately |
-| Complete read of 120 issues through the API | 0.6 to 0.7 s, 4 requests | - |
+| Complete read of 120 issues through the API | 0.5 to 0.7 s, 4 requests | - |
 
 Small amounts of data on a test machine. Not a load test.
 
@@ -72,6 +72,18 @@ The known-defect tests also ran with **1.27.3**. BUG-016, BUG-017, BUG-019, RISK
 | The history page showed the sign-in form | Test: another test had restarted Gitea, which ends the sessions | Every page begins with a new sign-in. Affected tests repeated five times: 65 of 65 passed |
 | Four failures in the first run | Tests: too strict comparison, a wrong wait, a wrong pattern, a restart that expected a finished delivery | Corrected. The last one led to RISK-02 |
 
+## Changes after the review
+
+Every problem was reproduced with a failing test before the correction.
+
+| Finding | Reproduced | Correction | Tests |
+|---|---|---|---|
+| REV-001 A failed read blocks later reads of the same issue | The second read failed without a request | A failed read does not affect the next one. A request without an answer ends after a time limit | API-11, API-12 |
+| REV-001 An older list replaces a newer value | The copy showed "open" for a closed issue | Overlapping reads do not replace each other, the issue is read again. Missing issues are confirmed | API-13 to API-15 |
+| REV-002 Issues older than the webhook are not checked | A missing `closed` event was not reported | 02 checks all issues in a time window | SQL-04, SQL-06 |
+| REV-002 A replay hides a missing event | `missing = 0` although one event was missing | Every activity needs an event of its own time. Identical events are reported as `unclear`, also in 04 and 07 | SQL-05, SQL-07 |
+| REV-003 Current state and history are not distinguished | - | [Recommendation](RECOMMENDATION.md#current-state-or-complete-history) and [investigation](DELIVERY-INVESTIGATION.md#what-cannot-be-recovered) | API-16 |
+
 ## Environment
 
 | | Local | CI |
@@ -79,7 +91,7 @@ The known-defect tests also ran with **1.27.3**. BUG-016, BUG-017, BUG-019, RISK
 | Installation | `compose.yaml` and `compose.integration.yaml`: 1.24.7 with the data of QA-011, upgraded to 1.25.5 | The same |
 | Images | Built locally from the official Gitea release files (checksums verified) and PostgreSQL 14.25, because Docker Hub was not reachable | Official images |
 
-The local images start Gitea directly, the official image starts it through a process manager. The CI result of REC-10 shows whether RISK-02 also applies there.
+The local images start Gitea directly, the official image starts it through a process manager. REC-10 also passed in CI, so RISK-02 applies to the official image too.
 
 ## Effect on the existing suites
 

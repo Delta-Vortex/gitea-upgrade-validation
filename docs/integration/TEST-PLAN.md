@@ -38,13 +38,13 @@ Webhooks for issues: events, content, delivery, recovery, order, filters, signat
 |---|---|---|
 | INT-001 Events | EVT-01 to EVT-06, SUB-01, WEB-01 | M-01 |
 | INT-002 Content | PAY-01 to PAY-03, API-02 | - |
-| INT-003 SQL against the records | PAY-01, SQL-01, SQL-03 | - |
+| INT-003 SQL against the records | PAY-01, SQL-01, SQL-03 to SQL-06 | - |
 | INT-004 Errors, timeout, outage | FAIL-01 to FAIL-05, REC-03, REC-05, REC-06, REC-10, ORD-05 | M-03, M-06, M-07, M-08 |
-| INT-005 Find and recover | FAIL-01, FAIL-02, REC-01, REC-04, REC-05, REC-07 to REC-10, WEB-02, API-01, API-03 to API-06, API-09 | M-03, M-04, M-07, M-08, M-10 |
-| INT-006 Duplicates, replay, order | REC-01 to REC-04, ORD-01 to ORD-03, FAIL-05, API-10 | - |
-| INT-007 Rapid updates | ORD-02 to ORD-05, EVT-05, API-10 | - |
+| INT-005 Find and recover | FAIL-01, FAIL-02, REC-01, REC-04, REC-05, REC-07 to REC-10, WEB-02, API-01, API-03 to API-06, API-09, API-11, API-12, API-16 | M-03, M-04, M-07, M-08, M-10 |
+| INT-006 Duplicates, replay, order | REC-01 to REC-04, ORD-01 to ORD-03, FAIL-05, API-10, API-13 to API-15, SQL-05, SQL-07 | - |
+| INT-007 Rapid updates | ORD-02 to ORD-05, EVT-05, API-10, API-13 to API-15, SQL-07 | - |
 | INT-008 Filters, signature | SUB-01 to SUB-03, SIG-01 to SIG-05, WEB-01, API-08 | M-01, M-02, M-05, M-09 |
-| INT-009 Reproducible reconciliation | SQL-01, SQL-02, PAY-02, REC-01, REC-07, EVT-06, FAIL-02, ORD-04, API-01 to API-03, API-05 to API-10 | - |
+| INT-009 Reproducible reconciliation | SQL-01, SQL-02, SQL-04 to SQL-07, PAY-02, REC-01, REC-07, EVT-06, FAIL-02, ORD-04, API-01 to API-03, API-05 to API-16 | - |
 | INT-010 Regression in CI | `.github/workflows/integration.yml` | - |
 
 Confirmed defects have their own tests in `integration-defects.spec.ts`. They keep the normal expectation and fail while the defect exists.

@@ -9,7 +9,7 @@ Limits of the delivery. The [documentation of Gitea](https://docs.gitea.com/usag
 | RISK-03 | One attempt, no automatic retry | Every outage of the receiver loses events until somebody acts | Replay or reconciliation through the API | FAIL-01, FAIL-02 |
 | RISK-04 | No guaranteed order. No sequence number, and `updated_at` has only seconds | A status that is copied from the event can be wrong | Read the current issue after every event | ORD-02, REC-06, API-10 |
 | RISK-05 | A replay has a new delivery ID and contains the old status | Duplicates and outdated values | The same | REC-02 to REC-04, API-10 |
-| RISK-06 | Records of deliveries are deleted after seven days, also failed ones | A replay is no longer possible | Complete read through the API | REC-08, API-05 |
+| RISK-06 | Records of deliveries are deleted after seven days, successful and failed ones | A replay is no longer possible. The original events are lost | Complete read through the API restores the current state, not the history | REC-08, API-05 |
 | RISK-07 | A deactivated webhook records nothing | A gap that no delivery history shows | Complete read after every change of the webhook | REC-07, API-06 |
 | RISK-08 | Due date, lock and pin have no event | The due date is outdated until the next event of the issue | Regular read of the changes through the API | EVT-06, API-01, API-02 |
 | RISK-09 | With one worker, a hanging receiver delays the webhooks of all repositories. With several, the order changes more often | Three hanging deliveries: 15.3 seconds of delay | Answer at once and process afterwards | FAIL-05, ORD-03 |

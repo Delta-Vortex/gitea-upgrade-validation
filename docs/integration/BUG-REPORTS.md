@@ -94,6 +94,6 @@
 
 | Observation | Assessment |
 |---|---|
-| Simultaneous status changes of the same issue are partly refused with status 500 (4 or 5 of 12) | Not a webhook problem. Database and events agree: a refused change has no record and no event |
+| Simultaneous status changes of the same issue are partly refused with status 500 (2 to 6 of 12) | Not a webhook problem. Database and events agree: a refused change has no record and no event |
 | An `assigned` event is queued while the transaction of the new issue is still open. In theory it could be lost | Not reproduced in 240 attempts |
 | The secret of a webhook is stored as plain text in the database, the authorization header is encrypted | For the security team. The SQL user of this ticket cannot read either |

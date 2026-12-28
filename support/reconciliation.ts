@@ -33,11 +33,12 @@ export async function readOnly(query: string): Promise<string> {
 
 const quoted = (text: string) => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 
-/** Runs one of the reconciliation files and returns its rows. */
-export async function reconcile(query: Query, hook: number, received: Received[] = [], mirror: object[] = []): Promise<any[]> {
+/** Runs one of the reconciliation files and returns its rows. `from` is the start of the window of 02. */
+export async function reconcile(query: Query, hook: number, received: Received[] = [], mirror: object[] = [], from = 0): Promise<any[]> {
   const text = fs.readFileSync(path.join(root, 'sql', 'integration', `${query}.sql`), 'utf8').trim().replace(/;$/, '');
   return JSON.parse(await readOnly(`
 \\set hook_id ${hook}
+\\set from ${from}
 \\set received ${quoted(journalForSql(received))}
 \\set mirror ${quoted(JSON.stringify(mirror))}
 select coalesce(json_agg(result), '[]') from (
