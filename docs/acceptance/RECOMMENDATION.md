@@ -1,0 +1,49 @@
+# User Acceptance and Release Recommendation - Issue Workflow, Gitea 1.25.5 (QA-013)
+
+**Recommendation: do not approve the wider use yet.** The workflow works with a mouse, by touch and on small screens, and private issues are protected. For people who use only a keyboard or a screen reader, it does not meet the acceptance criteria.
+
+Date: 2026-12-28. State: before the first CI run, see [open points](#open-points).
+
+## Acceptance criteria
+
+| Criterion | Result | Reason |
+|---|---|---|
+| UAT-001 Create, view, comment | **Met** | |
+| UAT-002 Assign, label, close, reopen | **Met** | With the keyboard, only if the menu is closed with Escape (BUG-004) |
+| UAT-003 Understandable feedback, no lost input | **Not met** | Entered text always survived. But an emptied title is discarded without a message (BUG-010), a comment of spaces is accepted (BUG-012), two messages are technical (BUG-013) |
+| UAT-004 Private issues protected | **Met** | |
+| UAT-005 Desktop and mobile sizes | **Met with a restriction** | The core workflow works. The assignee filter is cut off (BUG-006). Emulated phones only |
+| UAT-006 Keyboard alone | **Not met** | Labels and assignees are lost when the menu is left with Tab (BUG-004). The preview cannot be reached (BUG-007) |
+| UAT-007 Names, focus, order | **Not met** | Silent menus (BUG-005), missing names (BUG-008), no visible focus on the upload area (BUG-009) |
+| UAT-008 Errors and status for assistive technology | **Not met** | The errors for a new issue are announced. A closed issue, a chosen label and a refused title are not (BUG-005, BUG-010, BUG-011) |
+| UAT-009 200 % zoom and 320 CSS pixels | **Met with a restriction** | The core workflow works. The assignee filter is cut off at 320 pixels (BUG-006) |
+| UAT-010 Reproducible automated checks | **Met locally, CI not run yet** | The 177 existing tests are unchanged |
+
+## Conditions for the approval
+
+1. Fix **BUG-004, BUG-005 and BUG-008**. They stop keyboard and screen reader users from managing issues reliably.
+2. Fix or accept in writing: BUG-006, BUG-007, BUG-009, BUG-010, BUG-011 and BUG-014.
+3. Let a person who uses NVDA or another screen reader every day complete the workflow.
+4. Test on at least one real Android phone and one real iPhone.
+
+Until then, a limited use by a known group is possible if nobody in it depends on a keyboard or a screen reader.
+
+## An upgrade does not solve it
+
+The defects were also checked on a clean installation of **1.27.3**, the newest release found on 2026-12-28. BUG-004 to BUG-012 and BUG-014 still exist there (BUG-004 and BUG-005 checked with the label menu). In BUG-008 only the name of the reaction menu was added. In BUG-013 the message for a lost connection is unchanged, a lost session was not assessed. The fixes must come from the Gitea project or from an own change. Whether the project already knows the defects was not researched.
+
+## Open points
+
+| Risk or limitation | Consequence |
+|---|---|
+| Firefox and Safari's engine run for the first time in CI | No statement about them before the first CI run |
+| No physical phone or tablet | Touch keyboard, TalkBack and VoiceOver are unknown |
+| No NVDA or Narrator, no regular screen reader user | Orca on Linux can behave differently |
+| The local runs did not use Docker | See the [execution report](EXECUTION-REPORT.md#environment). CI uses the upgraded installation of QA-011 |
+| 1.25.5 lacks security fixes of 1.26.0 | Known from [QA-011](../RELEASE-RECOMMENDATION.md) |
+
+## Decisions needed from Product
+
+1. Is WCAG 2.2 AA a condition for the approval, or a goal with a date?
+2. Which browsers, phones and screen readers must be supported?
+3. Who asks the Gitea project for the fixes, or maintains own ones?

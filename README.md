@@ -4,11 +4,22 @@ Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing install
 
 **Result: 1.25.0 is rejected.** The data survives the upgrade and the rollback works, but 1.25.0 has a critical security defect. 1.25.5 is the validated alternative within this scenario. See the [release recommendation](docs/RELEASE-RECOMMENDATION.md).
 
+**Issue workflow in 1.25.5 (QA-013): not approved for wider use yet.** It works with a mouse, by touch and on small screens, but not reliably with a keyboard or a screen reader. See the [recommendation](docs/acceptance/RECOMMENDATION.md).
+
+Upgrade, QA-011:
+
 - [Release recommendation](docs/RELEASE-RECOMMENDATION.md)
 - [Test plan and coverage](docs/TEST-PLAN.md)
 - [Test results](docs/TEST-RESULTS.md)
 - [Bug reports](docs/BUG-REPORTS.md)
 - [Runbook for the upgrade and the rollback](docs/RUNBOOK.md)
+
+User acceptance and accessibility, QA-013:
+
+- [Recommendation](docs/acceptance/RECOMMENDATION.md) and [bug reports](docs/acceptance/BUG-REPORTS.md)
+- [Test plan](docs/acceptance/TEST-PLAN.md), [execution report](docs/acceptance/EXECUTION-REPORT.md) and [session notes](docs/acceptance/SESSION-NOTES.md)
+- [Accessibility assessment](docs/acceptance/ACCESSIBILITY.md)
+- [Traceability](docs/acceptance/TRACEABILITY.md) and [compatibility](docs/acceptance/COMPATIBILITY.md)
 
 ## Setup
 
@@ -26,12 +37,14 @@ npm ci
 |---|---|
 | `npm run validate` | Failed upgrade with recovery, then upgrade, restart and rollback, with all tests. Must pass |
 | `npm run validate:known-defects` | Only the confirmed defects, before and after the upgrade. Fails while they exist |
+| `npm run accept` | Acceptance and accessibility tests of the issue workflow in 1.25.5. Must pass |
+| `npm run accept:known-defects` | Only the confirmed defects of the issue workflow. Fails while they exist |
 | `npm run test:unit` | Unit tests of the support code. Needs no Docker |
 | `npm run report` | Open the HTML report of the last run |
 | `npm run clean` | Remove an installation that an interrupted run left behind |
 | `npm run typecheck` | Check the TypeScript code |
 
-A complete run takes about five minutes. It uses the ports 12222, 12525, 12580 and 13000. On Windows, use `npm.cmd` if PowerShell blocks scripts.
+A complete run takes about five minutes. It uses the ports 12222, 12525, 12580 and 13000. The acceptance tests also need `npx playwright install firefox webkit`. On Windows, use `npm.cmd` if PowerShell blocks scripts.
 
 ## What happens in a run
 
@@ -69,9 +82,11 @@ environment/   Start, backup, restore, broken migration, recording of the state,
 seed/          Synthetic accounts and data, list of API questions
 support/       API, Git, web session, stub runner, mail and webhook receivers, comparison
 tests/         Tests by stage, core functions, browser tests, known defects, unit tests
+tests/acceptance/  Issue workflow: access, wrong input, keyboard, small screens, axe
 scripts/       The complete validation, clean-up, opening the latest report
 reporters/     Results by stage, class of every failure
 docs/          Recommendation, test plan, results, bug reports, runbook
+docs/acceptance/   The same for the issue workflow, with evidence
 ```
 
 ## Results and evidence
@@ -98,3 +113,10 @@ Tests of confirmed defects keep their normal assertions and fail until the defec
 | `validation` | Green. A failure is a new problem |
 | `known-defects` | Red while 1.25.0 is the target: its defects are confirmed |
 | `alternative` | Green. Upgrade to 1.25.5, where the defects do not exist |
+
+`.github/workflows/acceptance.yml` tests the issue workflow in Chrome, Firefox and emulated phones:
+
+| Job | Expected result |
+|---|---|
+| `acceptance` | Green. A failure is a new problem |
+| `acceptance-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/acceptance/BUG-REPORTS.md) |

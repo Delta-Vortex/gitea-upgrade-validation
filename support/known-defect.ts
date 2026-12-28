@@ -1,13 +1,25 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Confirmed defects of the target version (docs/BUG-REPORTS.md). Their tests keep the normal
+ * Confirmed defects of the target version (docs/BUG-REPORTS.md, docs/acceptance/BUG-REPORTS.md). Their tests keep the normal
  * assertions and FAIL while the defect exists.
  */
 export const bugs = {
   'BUG-001': 'SSH access to a wiki opens the code repository instead',
   'BUG-002': 'Repeated workflow runs hang forever and cannot be cancelled',
   'BUG-003': 'Mail is sent with an invalid sender address',
+  // Issue workflow of 1.25.5, docs/acceptance/BUG-REPORTS.md
+  'BUG-004': 'Labels and assignees chosen with the keyboard are lost when the menu is left with Tab',
+  'BUG-005': 'The label and assignee menus tell a screen reader nothing',
+  'BUG-006': 'The assignee filter is cut off on phones',
+  'BUG-007': 'The preview cannot be opened with the keyboard',
+  'BUG-008': 'Controls have no accessible name',
+  'BUG-009': 'The upload area does not show the focus',
+  'BUG-010': 'An empty new title is discarded without a message',
+  'BUG-011': 'A changed status is not announced and the focus is lost',
+  'BUG-012': 'A comment of spaces is accepted with Ctrl+Enter',
+  'BUG-013': 'Error messages are not understandable',
+  'BUG-014': 'The contrast of buttons, links and the status is too low',
 } as const;
 
 export const DEFECT = 'issue';
