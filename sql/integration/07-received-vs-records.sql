@@ -3,6 +3,8 @@
 -- state. It only contains events that the receiver has processed.
 -- Result: one row for each discrepancy. No rows = both sides agree.
 --   missing              recorded by Gitea, never processed downstream. detail = what Gitea believes
+--   unclear              fewer received than recorded events with this content: a replay that failed too, or
+--                        a missing event that is hidden by an identical one of the same second
 --   altered              the received content differs from the recorded content
 --   unknown              received, but Gitea has no record
 --   repeated             the same content was processed more than once
@@ -20,7 +22,16 @@ with received as (
 )
 select 'missing' as discrepancy, t.id as task, (t.p #>> '{issue,id}')::bigint as issue_id, t.p ->> 'action' as action,
   case when t.is_succeed then 'recorded as delivered' when t.is_delivered then 'recorded as failed' else 'waiting' end as detail
-from task t where not exists (select from received r where r.md5 = t.md5 or r.uuid = t.uuid)
+from task t where not exists (select from received r where r.uuid = t.uuid)
+  -- A failed delivery is covered by a later one with the same content, a "successful" one is not.
+  and (t.is_succeed or not exists (select from arrived a where a.md5 = t.md5 and a.task > t.id))
+union all
+select 'unclear', min(t.id), min((t.p #>> '{issue,id}')::bigint), min(t.p ->> 'action'), count(*) || ' failed, ' || covered.later || ' received later'
+from task t
+cross join lateral (select count(*) as later from arrived a where a.md5 = t.md5
+  and a.task > (select min(f.id) from task f where f.md5 = t.md5 and not f.is_succeed and not exists (select from received r where r.uuid = f.uuid))) covered
+where not t.is_succeed and not exists (select from received r where r.uuid = t.uuid) and covered.later > 0
+group by t.md5, covered.later having count(*) > covered.later
 union all
 select 'altered', a.task, a.issue_id, a.action, a.md5 || ' instead of ' || t.md5
 from arrived a join task t on t.id = a.task where t.md5 <> a.md5

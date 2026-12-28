@@ -36,7 +36,7 @@ The records of Gitea themselves were always complete: every change of an issue i
 
 | Situation | One worker | Four workers |
 |---|---|---|
-| 40 rapid status changes | In order | 6 to 23 of 41 events arrived after a newer one |
+| 40 rapid status changes | In order | Up to 23 of 41 events arrived after a newer one, different in every run |
 | Slow answer to `closed`, then `reopened` | In order | `closed` is processed last, although the issue is open |
 | Restart with waiting events | **Order can change**: seen in 3 of 9 runs | Not tested |
 
@@ -94,15 +94,30 @@ Integration Engineering treats the API as the source of the current status. A sm
 
 **Outage of 24 hours.** The failed events are still there and can be replayed (API-04). For the current status, a complete read is simpler and does not depend on the seven days: it restored the copy after the failed events were deleted (API-05). The age was simulated by changing the time of the records.
 
-**Comments and the history of the status** can be read later with `issues/comments?since=...` and `issues/{number}/timeline?since=...` (API-09).
+### What cannot be recovered
 
-Suggested procedure:
+The API restores the **current state**. It does not restore the **complete history of the events**. In test API-16, 11 events of an outage were lost. Afterwards:
 
-1. After every event, read the issue. Read the same issue only once at a time, so that an older answer never replaces a newer one.
-2. Read the changes regularly, with a small overlap, because `since` works with whole seconds. The interval decides how old a due date can be.
-3. Once a day, after an outage, after a restart and after every change of the webhook: a complete read.
+| Information | After the events are lost |
+|---|---|
+| Current status, title and due date of every issue, and which issues exist | Restored by a complete read (checked with SQL) |
+| Current text of issues, existing comments with their current text | Can be read from the API (API-09, API-16) |
+| Earlier changes of status and title, with time and person | Can be read from the timeline of the issue, as long as the issue exists (API-09, API-16) |
+| Earlier texts of issues and comments | **Lost** |
+| Comments that were created and deleted | **Lost** |
+| Issues that were created and deleted | **Lost**. That a known issue was deleted is noticed, but not when or by whom |
+| The events themselves: content at that time, delivery ID, order | **Lost** |
 
-A token with the permission `read:issue` is sufficient, also for a private repository of its owner (API-08). A complete read of 120 issues took 4 requests and less than one second. Larger numbers were not measured. Issues that are deleted during a complete read can move others to an earlier page, so a missing issue should be confirmed with a single request.
+As long as the failed deliveries are still recorded (seven days), a replay delivers the original events. That is the only way to recover the complete events, and it does not include events that were never recorded (RISK-07, BUG-016) or that are recorded as delivered (BUG-017).
+
+### Suggested procedure
+
+1. After every event, read the issue. If the read fails, the next event or the next read of the changes must correct it. One failed or hanging request must not block later ones (API-11).
+2. Read the changes regularly, with a small overlap, because `since` works with whole seconds. The interval decides how old a due date can be. After a failure, repeat it with the **same** start time (API-12).
+3. Once a day, after an outage, after a restart and after every change of the webhook: a complete read. Remove an issue only after a request of its own has confirmed that it is deleted.
+4. **Reads that overlap must not replace each other.** The answer of a long read can be older than an event that arrived in the meantime. `updated_at` cannot decide this, because it has only seconds. The copy therefore ignores an answer if another read of the same issue ended after this one had begun, and reads the issue again (API-13 to API-15).
+
+A token with the permission `read:issue` is sufficient, also for a private repository of its owner (API-08). A complete read of 120 issues took 4 requests and less than one second. Larger numbers were not measured.
 
 ## What the receiver needs
 
