@@ -1,0 +1,96 @@
+# Event Delivery and Recovery (QA-014)
+
+How Gitea 1.25.5 really delivers webhooks. Every statement was observed with a controlled receiver. The number in brackets is the automated test, M-xx a [manual case](EXECUTION-REPORT.md#manual-investigation).
+
+## Delivery guarantees
+
+The [documentation](https://docs.gitea.com/usage/repository/webhooks/) describes the delivery ID as a UUID for each attempt, and a replay by hand. It does not mention retries, order, duplicates or the time limit.
+
+| Question | Observed behaviour |
+|---|---|
+| Automatic retry? | **No.** One attempt. Nothing more within 30 seconds or after a restart, also not with `Retry-After` (FAIL-01) |
+| What is a success? | Every status 2xx, also at the end of a redirect (FAIL-04, BUG-017) |
+| Time limit | 5 seconds, the default of Gitea (FAIL-01) |
+| Exactly once? | **No.** Gitea itself sent nothing twice. Every replay is a second delivery (REC-02, REC-03) |
+| Order? | **Not guaranteed.** See below |
+| Delay in normal operation | At most 0.8 seconds for single events, 1.7 seconds in a burst of 41. The limit is 10 (ORD-03, ORD-05) |
+
+## The reported symptoms
+
+The production receiver and its logs were not available. These causes were reproduced, but which of them happened in production is unknown.
+
+| Symptom | Reproduced cause | Origin |
+|---|---|---|
+| Missing status changes | A failed delivery is never repeated (FAIL-01) | Delivery |
+| | An edit through the API removed the subscription (BUG-016) | Gitea |
+| | A redirect lost the event, recorded as delivered (BUG-017) | Gitea and the address of the receiver |
+| | The webhook was deactivated for a while (REC-07) | Configuration |
+| Duplicates after failures | The receiver processed the event but answered after 5 seconds. The replay is correct for Gitea and a duplicate for the receiver (REC-03) | Delivery and slow receiver |
+| Wrong status after consecutive updates | With several workers, a newer event overtakes a slower one (ORD-02) | Delivery |
+| | A replayed old event arrives last (REC-04) | Recovery procedure |
+| Missing after an outage | Failed events are not sent when the receiver returns (FAIL-02) and are deleted after seven days (REC-08) | Delivery |
+
+The records of Gitea themselves were always complete: every change of an issue in the database had its event, except the activities listed under "Never sent".
+
+## Order
+
+| Situation | One worker | Four workers |
+|---|---|---|
+| 40 rapid status changes | In order | 8 to 23 of 41 events arrived after a newer one |
+| Slow answer to `closed`, then `reopened` | In order | `closed` is processed last, although the issue is open |
+| Restart with waiting events | **Order can change**: seen in 3 of 9 runs | Not tested |
+
+The default is half of the CPU cores, at most ten. A server with four or more cores therefore has several workers. The effective number is on the page "Monitoring > Queues" for `webhook_sender` (ORD-01).
+
+**The receiver cannot restore the order from the event:**
+
+- There is no sequence number.
+- `updated_at` has only seconds. 41 events had two or three different values.
+- Different events can have identical content. The 41 events had five to seven different contents.
+
+**One worker is not free of risk.** Three hanging deliveries delayed the webhook of a different repository by 15.3 seconds (FAIL-05). This is more than the limit of 10 seconds.
+
+## Failures and recovery
+
+| Situation | Can it be found? | Can it be recovered? |
+|---|---|---|
+| Error status, timeout, no connection | Yes, with the reason. On the web page only among the newest ten (BUG-018) | Yes, by a replay |
+| Crash or restart during a delivery | Yes, as failed without a reason. The dot in the list stays green | Yes, by a replay |
+| Waiting during a crash or restart | Not necessary, they are sent after the start (REC-05, REC-06) | - |
+| Redirect 301, 302, 303 | **No** (BUG-017) | Only if the loss is noticed in another way |
+| Deactivated webhook | **Only by comparing** issues and events, 02-activity-vs-events.sql | **No**, there is no event to replay |
+| Subscription lost through the API | The same | **No** |
+| Failed more than seven days ago | The same. The daily clean-up deletes it (REC-08) | **No** |
+
+Gitea sends no message about a failed delivery.
+
+## Recovery procedure
+
+Tested with an outage of 15 events: all recovered in about one second, nothing missing afterwards (REC-01).
+
+1. Make sure that the receiver works. Keep the webhook active: events of a deactivated webhook are not recorded.
+2. List the failures with [04-delivery-status.sql](../../sql/integration/04-delivery-status.sql).
+3. Replay every row with `recovered = false`, **oldest first**. On the web page with the button of the delivery. For those that are not listed there, with the same request as the button: `POST /{owner}/{repo}/settings/hooks/{id}/replay/{uuid}` in a signed-in session. This address is not part of the documented API.
+4. Run 04 again. No row may have `recovered = false`.
+5. Read the current status of the affected issues from Gitea. A replay contains the **old** status and can overwrite a newer one (REC-04).
+
+Do this within seven days, or raise `OLDER_THAN` in the section `cron.cleanup_hook_task_table`.
+
+## Never sent
+
+Due date, lock and pin change an issue without an event (EVT-06). According to the source code the same is true for dependencies and a renamed label. If the reports need these, webhooks are not sufficient.
+
+## What the receiver needs
+
+| Safeguard | Because |
+|---|---|
+| Treat an event as a hint and read the current issue from the API, instead of applying the status in the event | Order, duplicates and replays then no longer matter |
+| Do not use `X-Gitea-Delivery` alone to find duplicates | A replay has a new ID, and no header marks it as a replay (REC-02) |
+| Do not drop events only because their content is identical | Two real changes in the same second can look the same |
+| Store the event, answer with 2xx at once, and process it afterwards | Limit of 5 seconds, and slow receivers delay other webhooks |
+| Never redirect | BUG-017 |
+| Check the signature with the raw body, before reading the JSON. For a form body with the field `payload`. Refuse empty signatures | Without a secret, the headers exist but are empty (SIG-01 to SIG-03) |
+| Distinguish events with `X-Gitea-Event-Type` | `X-Gitea-Event` is `issues` for labels, assignees and milestones too (EVT-03) |
+| Accept events of unknown issues | BUG-020 |
+| Use the ID of the repository, not its name | The name can change (PAY-03) |
+| Compare with Gitea regularly | The only protection against the unnoticed losses above |

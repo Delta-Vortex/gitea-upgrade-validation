@@ -1,0 +1,80 @@
+name: Webhook Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Gitea version to test
+        default: 1.25.5
+
+permissions:
+  contents: read
+
+env:
+  TARGET_VERSION: ${{ inputs.target || '1.25.5' }}
+
+# Separate from upgrade-validation.yml and acceptance.yml, which are not changed by QA-014.
+jobs:
+  # Must be green: events, payloads, failures, recovery, order, security and SQL reconciliation.
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: integration
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # The browser tests use the Google Chrome of the runner.
+      - name: Integration tests with one and with several webhook workers
+        id: tests
+        run: npm run integrate
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/integration/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-integration
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
+
+  # Red while the target version has confirmed defects (docs/integration/BUG-REPORTS.md).
+  integration-known-defects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: integration-known-defects
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known defects of the webhooks
+        id: tests
+        run: npm run integrate:known-defects
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/integration-known-defects/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-integration-known-defects
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
