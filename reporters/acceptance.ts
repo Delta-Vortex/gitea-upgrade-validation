@@ -6,6 +6,11 @@ import { classify } from './summary.ts';
 /** Writes summary.md: results by acceptance criterion and browser, and the class of every failure. */
 export default class AcceptanceReporter implements Reporter {
   private suite!: Suite;
+  private readonly title: string;
+
+  constructor(options: { title?: string } = {}) {
+    this.title = options.title ?? 'Issue workflow';
+  }
 
   onBegin(_config: unknown, suite: Suite): void {
     this.suite = suite;
@@ -21,7 +26,7 @@ export default class AcceptanceReporter implements Reporter {
       if (tests.length === 0) return '-';
       return [`${tests.length - failed - skipped} passed`, failed && `**${failed} failed**`, skipped && `${skipped} not run`].filter(Boolean).join(', ');
     };
-    const lines = [`## Issue workflow, Gitea ${config.targetVersion}`, '', 'A test can belong to several criteria.', ''];
+    const lines = [`## ${this.title}, Gitea ${config.targetVersion}`, '', 'A test can belong to several criteria.', ''];
     lines.push(`| Criterion | ${projects.map((p) => p.name).join(' | ')} |`, `|---|${projects.map(() => '---').join('|')}|`);
     for (const tag of criteria) lines.push(`| ${tag.slice(1)} | ${projects.map((p) => cell(p.tests.filter((t) => t.tags.includes(tag)))).join(' | ')} |`);
     lines.push(`| **All tests** | ${projects.map((p) => cell(p.tests)).join(' | ')} |`);

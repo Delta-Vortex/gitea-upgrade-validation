@@ -13,6 +13,8 @@
     "validate:known-defects": "node scripts/validate.ts --known-defects",
     "accept": "node scripts/accept.ts",
     "accept:known-defects": "node scripts/accept.ts --known-defects",
+    "integrate": "node scripts/integrate.ts",
+    "integrate:known-defects": "node scripts/integrate.ts --known-defects",
     "manual": "node scripts/manual.ts",
     "test:unit": "playwright test --project=unit",
     "clean": "node scripts/clean.ts",
