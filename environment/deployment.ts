@@ -15,7 +15,9 @@ function composeEnv(version: string): NodeJS.ProcessEnv {
   };
 }
 
-const composeArgs = (args: string[]) => ['compose', '-p', project, '-f', path.join(root, 'compose.yaml'), ...args];
+// scripts/integrate.ts adds a second file with the settings of the webhook queue.
+const files = ['compose.yaml', ...(process.env.COMPOSE_OVERRIDE ? [process.env.COMPOSE_OVERRIDE] : [])].flatMap((name) => ['-f', path.join(root, name)]);
+const composeArgs = (args: string[]) => ['compose', '-p', project, ...files, ...args];
 
 /** Docker Compose with the given Gitea version. */
 export async function compose(version: string, args: string[], options: Parameters<typeof run>[2] = {}): Promise<string> {
@@ -75,6 +77,11 @@ export async function start(version: string): Promise<void> {
 
 export async function stop(version: string): Promise<void> {
   await compose(version, ['stop', '-t', '60', 'gitea']);
+}
+
+/** Ends Gitea without a warning, like a crash or a power failure. */
+export async function kill(version: string): Promise<void> {
+  await compose(version, ['kill', 'gitea']);
 }
 
 export async function restart(version: string): Promise<void> {

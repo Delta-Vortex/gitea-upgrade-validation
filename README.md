@@ -6,6 +6,8 @@ Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing install
 
 **Issue workflow in 1.25.5 (QA-013): not approved for wider use yet.** It works with a mouse, by touch and on small screens, but not reliably with a keyboard or a screen reader. See the [recommendation](docs/acceptance/RECOMMENDATION.md).
 
+**Webhook integration in 1.25.5 (QA-014): webhooks alone are not ready for wider use.** Together with a regular reconciliation through the API they met the requirements for the current state of the issues in the test environment, but not for the complete history of the events. See the [recommendation](docs/integration/RECOMMENDATION.md).
+
 Upgrade, QA-011:
 
 - [Release recommendation](docs/RELEASE-RECOMMENDATION.md)
@@ -21,6 +23,13 @@ User acceptance and accessibility, QA-013:
 - [Test plan](docs/acceptance/TEST-PLAN.md), [execution report](docs/acceptance/EXECUTION-REPORT.md) and [session notes](docs/acceptance/SESSION-NOTES.md)
 - [Accessibility assessment](docs/acceptance/ACCESSIBILITY.md)
 - [Traceability](docs/acceptance/TRACEABILITY.md) and [compatibility](docs/acceptance/COMPATIBILITY.md)
+
+Webhook integration and SQL reconciliation, QA-014:
+
+- [Recommendation](docs/integration/RECOMMENDATION.md) and [bug reports](docs/integration/BUG-REPORTS.md)
+- [Event delivery and recovery](docs/integration/DELIVERY-INVESTIGATION.md) and [integration risks](docs/integration/INTEGRATION-RISKS.md)
+- [SQL reconciliation](docs/integration/SQL-RECONCILIATION.md)
+- [Test plan](docs/integration/TEST-PLAN.md) and [execution report](docs/integration/EXECUTION-REPORT.md)
 
 ## Setup
 
@@ -40,6 +49,8 @@ npm ci
 | `npm run validate:known-defects` | Only the confirmed defects, before and after the upgrade. Fails while they exist |
 | `npm run accept` | Acceptance and accessibility tests of the issue workflow in 1.25.5. Must pass |
 | `npm run accept:known-defects` | Only the confirmed defects of the issue workflow. Fails while they exist |
+| `npm run integrate` | Webhook tests and SQL reconciliation in 1.25.5, with one and with four webhook workers. Must pass |
+| `npm run integrate:known-defects` | Only the confirmed defects of the webhooks. Fails while they exist |
 | `npm run manual` | A small Gitea for tests by hand. Needs no Docker |
 | `npm run test:unit` | Unit tests of the support code. Needs no Docker |
 | `npm run report` | Open the HTML report of the last run |
@@ -80,15 +91,19 @@ UPG-03, CORE-07 and CORE-16 contain facts about 1.24 and 1.25. Review them befor
 
 ```
 compose.yaml   The installation under test
+compose.integration.yaml   Number of webhook workers, only for the integration tests
 environment/   Start, backup, restore, broken migration, recording of the state, downtime clock
 seed/          Synthetic accounts and data, list of API questions
 support/       API, Git, web session, stub runner, mail and webhook receivers, comparison
 tests/         Tests by stage, core functions, browser tests, known defects, unit tests
 tests/acceptance/  Issue workflow: access, wrong input, keyboard, small screens, axe
+tests/integration/ Webhooks: events, content, failures, recovery, order, signature, reconciliation
+sql/integration/   Reconciliation queries, read-only
 scripts/       The complete validation, clean-up, opening the latest report
 reporters/     Results by stage, class of every failure
 docs/          Recommendation, test plan, results, bug reports, runbook
 docs/acceptance/   The same for the issue workflow, with evidence
+docs/integration/  The same for the webhooks, with evidence
 ```
 
 ## Results and evidence
@@ -122,3 +137,10 @@ Tests of confirmed defects keep their normal assertions and fail until the defec
 |---|---|
 | `acceptance` | Green. A failure is a new problem |
 | `acceptance-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/acceptance/BUG-REPORTS.md) |
+
+`.github/workflows/integration.yml` tests the webhooks:
+
+| Job | Expected result |
+|---|---|
+| `integration` | Green. A failure is a new problem |
+| `integration-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/integration/BUG-REPORTS.md) |
