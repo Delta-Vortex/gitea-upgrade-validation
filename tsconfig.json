@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["environment", "reporters", "scripts", "seed", "support", "tests", "playwright.config.ts"]
+  "include": ["acceptance.config.ts", "environment", "reporters", "scripts", "seed", "support", "tests", "playwright.config.ts"]
 }

@@ -1,0 +1,65 @@
+Speech recap of Windows Narrator, Windows 11 26H2, Chrome 159, Gitea 1.25.5, 2026-12-28, user bob.
+Copied by the tester. Lines of other programs and repeated page headers were removed, marked with [...].
+"Scan" and "Scan Off" are messages of Narrator about its reading mode.
+
+== H-13, first try: label menu, nothing was saved
+#3 - Screen reader test main, Leave a comment, edit,
+Drop files or click here to upload., button,
+Scan
+Close Issue, button,
+Filter branch or tag..., edit,
+Scan Off
+link, Branches,
+Scan
+link, Tags,
+Filter Label, edit,
+Scan Off
+blank
+link, Clear labels
+blank
+Scan
+link, bug
+blank
+link, documentation
+blank
+link, feature,
+[...]
+
+== H-13, later pass: "documentation" was already set, the tester added "bug" and "feature"
+Filter Label, edit,
+Scan Off
+blank
+link, Clear labels
+link, Clear labels,
+Scan
+blank
+link, bug,
+blank
+link, documentation
+blank
+link, feature
+#3 - Screen reader test - support-desk - Gitea: Git with a cup of tea,
+Exit List, edit, L
+[...]
+#3 - Screen reader test - support-desk - Gitea: Git with a cup of tea has finished loading.
+
+== H-14, close the issue
+#3 - Screen reader test main, Leave a comment, edit,
+Scan Off
+Drop files or click here to upload., button,
+Scan
+Close Issue, button,
+link, Dashboard link, Issues link, Pull Requests link, Milestones link, Explore [...]
+#3 - Screen reader test - support-desk - Gitea: Git with a cup of tea has finished loading.
+link, Dashboard link, Issues link, Pull Requests link, Milestones link, Explore [...]
+Navigation Bar navigation, link, Dashboard,
+
+== H-15, title of spaces
+New Issue main, Title, edit, Required,
+space
+space
+space
+Create Issue, button,
+Scan
+Title cannot be empty button,   link, Dashboard link, [...]
+(The tester reported: the message was not read when it appeared, only after a click on it.)

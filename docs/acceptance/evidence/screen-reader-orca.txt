@@ -1,0 +1,36 @@
+Speech output of Orca 46.1 with Chrome 159 on Gitea 1.25.5, 2026-12-28, user bob.
+Each line is one step and what Orca said, separated by /. Tab stops before the target are shortened to [...].
+
+## New issue form
+page opened                [...] 'main content New Issue' / 'form' / 'Title entry required.'
+(tabbed to Create Issue)   'Add heading push button.' / 'Add a table push button.' / 'Use the legacy editor instead push button.' / 'Leave a comment entry.' / 'Drop files or click here to upload. push button.' / 'Browse mode'
+submit title of spaces     'Create Issue push button.' / 'return'
+back to title              'Title cannot be empty' / 'Title entry     required.' / 'Focus mode'
+(tabbed)                   'Add a table push button.' / 'push button.' / 'Enable monospace font' / 'Leave a comment entry.' / 'Drop files or click here to upload. push button.' / 'Browse mode'
+submit empty title         'Create Issue push button.' / 'return' / 'Title entry required.' / 'Focus mode'
+(tabbed)                   'Add heading push button.' / 'Add a table push button.' / 'push button.' / 'Enable monospace font' / 'Use the legacy editor instead push button.' / 'Leave a comment entry.' / 'Drop files or click here to upload. push button.' / 'Browse mode'
+submit valid issue         'Create Issue push button.' / 'return' / 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 33 unvisited links.'
+  after                    (silence)
+http://localhost:13000/alice/support-desk/issues/7
+## Labels
+issue page                 'Loading.  Please wait.' / 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 33 unvisited links.'
+Tab to Labels              [...] 'list box' / 'Filter Label editable combo box.' / 'Focus mode'
+Down                       (silence)
+Down                       (silence)
+Return (select)            'return'
+Escape (saves)             'escape' / 'Loading.  Please wait.' / 'Browse mode'
+  after                    (silence)
+label: feature
+## Close
+issue page                 'Loading.  Please wait.' / 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 37 unvisited links.'
+Tab to Close Issue         [...] 'Close Issue push button.'
+close                      'return' / 'Loading.  Please wait.' / 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 40 unvisited links.'
+  after                    (silence)
+state: Closed
+## Edit title to empty
+issue page                 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 40 unvisited links.'
+Tab to Edit                [...] 'Edit push button.'
+edit                       'return' / 'Screen reader issue'
+ctrl+a                     'left control' / 'a' / 'Screen reader issue' / 'selected'
+BackSpace                  'backspace' / 'Selection deleted.'
+save empty title           'return' / 'Finished loading #7 - Screen reader issue - support-desk - Gitea: Git with a cup of tea.' / 'Page has 4 landmarks, 2 headings, 6 forms, 40 unvisited links.'
