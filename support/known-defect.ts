@@ -10,7 +10,7 @@ export const bugs = {
   'BUG-003': 'Mail is sent with an invalid sender address',
   // Issue workflow of 1.25.5, docs/acceptance/BUG-REPORTS.md
   'BUG-004': 'Labels and assignees chosen with the keyboard are lost when the menu is left with Tab',
-  'BUG-005': 'The label and assignee menus tell a screen reader nothing',
+  'BUG-005': 'The label and assignee menus do not expose which entry is active or selected',
   'BUG-006': 'The assignee filter is cut off on small screens',
   'BUG-007': 'The preview cannot be opened with the keyboard',
   'BUG-008': 'Controls have no accessible name',

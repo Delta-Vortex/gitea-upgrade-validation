@@ -10,7 +10,7 @@
 | `firefox-desktop` | - | 23 of 23 | |
 | `chrome-android-emulated`, Pixel 7 | 15 of 15 | 15 of 15 | Emulation in desktop Chrome |
 | `safari-ios-emulated`, iPhone 15 | - | **13 of 15** | WebKit of Playwright, not Safari |
-| `known-defects` | 14 of 14 fail as registered | 13 of 14 fail as registered | 11 defects |
+| `known-defects` | 14 of 14 fail as registered | 13 of 14 fail as registered | 11 of the 12 defects. BUG-015 has no automated test |
 | `unit` of QA-011 | 4 of 4 | 4 of 4 | |
 
 [First CI run](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/runs/52300595928): commit `4b70feb`. The results after the corrections are in the checks of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
@@ -25,6 +25,10 @@
 | BUG-006 was only seen at 320 pixels, registered were 320, 360 and 390 | Test and bug report. The width depends on the font, and CI has other fonts | The test uses 320 pixels, where the defect always occurs. The bug report names the fonts |
 
 **Do the tests notice a problem?** Checked by hand: the access test fails when it runs as a user with access, the reflow test fails with the defective assignee filter, the axe test fails with an added button without a name (this check is part of the suite).
+
+## Results by hand
+
+15 cases on Windows 11 with Chrome and Windows Narrator: 7 passed, 8 failed because of 7 defects, one of them new (BUG-015). Details: [MANUAL-SESSION.md](MANUAL-SESSION.md).
 
 ## Observed results
 
@@ -49,12 +53,14 @@ Details: [SESSION-NOTES.md](SESSION-NOTES.md).
 | Browsers | Chrome 159 | Chrome, Firefox, WebKit |
 | Screen reader | Orca 46.1 | None |
 
+The manual session used a third installation, see [MANUAL-SESSION.md](MANUAL-SESSION.md).
+
 Docker Hub was not reachable from the local machine, so `scripts/accept.ts` was only run completely in CI.
 
 ## Not tested
 
 - Physical phones and tablets, real Safari, Edge
-- NVDA, Windows Narrator, VoiceOver, TalkBack
+- NVDA, VoiceOver, TalkBack
 - Voice control, screen magnifiers, high contrast mode, the dark theme
 - Languages other than English, languages written from right to left
 - Issue templates, attachments through the page (only that the file dialog opens with the keyboard), time tracking, due dates, dependencies, selecting several issues in the list

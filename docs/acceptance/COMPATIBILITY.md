@@ -5,6 +5,7 @@
 | Browser | Device | Type | Workflow | Wrong input | Keyboard | 320 px, 200 % | axe | Screen reader |
 |---|---|---|---|---|---|---|---|---|
 | Chrome 159 | Desktop, Linux | Real browser | Passed | Passed | Passed, BUG-004, BUG-007 | Passed, BUG-006 | Passed against the accepted list | Orca, partly failed |
+| Chrome 159, by hand | Desktop, Windows 11 | Real browser | Passed | Passed, BUG-010 | Passed, BUG-004, BUG-007 | Passed, BUG-006 | - | Narrator, partly failed |
 | Chrome 159 | Pixel 7 | Emulated | Passed | Passed | Not applicable | Passed | - | - |
 | Firefox of Playwright | Desktop, Linux | Real browser | Passed | Passed | Passed | Passed | - | - |
 | WebKit of Playwright | iPhone 15 | Emulated, not Safari | Passed | Passed | Not applicable | Workflow passed. Cut off content: test corrected, see below | - | - |
@@ -17,6 +18,7 @@ The tests of the known defects run only in Chrome.
 
 | Assistive technology | Status |
 |---|---|
-| Orca 46.1, Chrome, Linux | Tested |
-| NVDA, Windows Narrator | Not tested, no Windows installation in the test environment |
+| Orca 46.1, Chrome, Linux | Tested with scripted key presses |
+| Windows Narrator, Chrome, Windows 11 26H2 | Tested by hand |
+| NVDA | Not tested |
 | VoiceOver, TalkBack | Not tested, need physical devices |

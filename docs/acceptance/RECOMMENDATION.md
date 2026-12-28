@@ -2,7 +2,7 @@
 
 **Recommendation: do not approve the wider use yet.** The workflow works with a mouse, with emulated touch and on small screens, and private issues are protected. For people who use only a keyboard or a screen reader, it does not meet the acceptance criteria.
 
-Date: 2026-12-28. CI: [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
+Date: 2026-12-28. Based on automated tests, scripted exploratory sessions and a [manual session on Windows](MANUAL-SESSION.md) with Narrator. CI: [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
 
 ## Acceptance criteria
 
@@ -14,15 +14,15 @@ Date: 2026-12-28. CI: [pull request #2](https://github.com/Delta-Vortex/gitea-up
 | UAT-004 Private issues protected | **Met** | |
 | UAT-005 Desktop and mobile sizes | **Met with a restriction** | The core workflow works. The assignee filter can be cut off, depending on the font (BUG-006). Emulated phones only |
 | UAT-006 Keyboard alone | **Not met** | Labels and assignees are lost when the menu is left with Tab (BUG-004). The preview cannot be reached (BUG-007) |
-| UAT-007 Names, focus, order | **Not met** | Silent menus (BUG-005), missing names (BUG-008), no visible focus on the upload area (BUG-009) |
-| UAT-008 Errors and status for assistive technology | **Not met** | The errors for a new issue are announced. A closed issue, a chosen label and a refused title are not (BUG-005, BUG-010, BUG-011) |
+| UAT-007 Names, focus, order | **Not met** | Menus do not expose the selection (BUG-005), missing names (BUG-008), no visible focus on the upload area (BUG-009) |
+| UAT-008 Errors and status for assistive technology | **Not met** | Narrator does not announce the error for a new issue, Orca does (BUG-015). Neither announces a closed issue or a selected label (BUG-011, BUG-005). A refused title gives no message at all (BUG-010) |
 | UAT-009 200 % zoom and 320 CSS pixels | **Met with a restriction** | The core workflow works. The assignee filter is cut off at 320 pixels (BUG-006) |
 | UAT-010 Reproducible automated checks | **Met** if the job `acceptance` of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2) is green | The first run found two problems of the tests, both corrected. The jobs of QA-011 have the same results as before |
 
 ## Conditions for the approval
 
 1. Fix **BUG-004, BUG-005 and BUG-008**. They stop keyboard and screen reader users from managing issues reliably.
-2. Fix or accept in writing: BUG-006, BUG-007, BUG-009, BUG-010, BUG-011 and BUG-014.
+2. Fix or accept in writing: BUG-006, BUG-007, BUG-009, BUG-010, BUG-011, BUG-014 and BUG-015.
 3. Let a person who uses NVDA or another screen reader every day complete the workflow.
 4. Test on at least one real Android phone and one real iPhone.
 
@@ -30,14 +30,14 @@ Until then, a limited use by a known group is possible if nobody in it depends o
 
 ## An upgrade does not solve it
 
-The defects were also checked on a clean installation of **1.27.3**, the newest release found on 2026-12-28. BUG-004 to BUG-012 and BUG-014 still exist there (BUG-004 and BUG-005 checked with the label menu). In BUG-008 only the name of the reaction menu was added. In BUG-013 the message for a lost connection is unchanged, a lost session was not assessed. The fixes must come from the Gitea project or from an own change. Whether the project already knows the defects was not researched.
+The defects were also checked on a clean installation of **1.27.3**, the newest release found on 2026-12-28. BUG-004 to BUG-012 and BUG-014 still exist there (BUG-004 and BUG-005 checked with the label menu). In BUG-008 only the name of the reaction menu was added. In BUG-013 the message for a lost connection is unchanged, a lost session was not assessed. BUG-015 was not checked. The fixes must come from the Gitea project or from an own change. Whether the project already knows the defects was not researched.
 
 ## Open points
 
 | Risk or limitation | Consequence |
 |---|---|
 | No physical phone or tablet | Touch keyboard, TalkBack, VoiceOver and the real Safari are unknown |
-| No NVDA or Narrator, no regular screen reader user | Orca on Linux can behave differently |
+| Narrator and Orca tested, NVDA not. No regular screen reader user | The two already behave differently, so NVDA can too |
 | The local runs did not use Docker | See the [execution report](EXECUTION-REPORT.md#environment). CI used the upgraded installation of QA-011 with the official images and had the same results |
 | 1.25.5 lacks security fixes of 1.26.0 | Known from [QA-011](../RELEASE-RECOMMENDATION.md) |
 

@@ -12,7 +12,7 @@ Issues in the web interface: list, new issue, issue page, comments, labels, assi
 |---|---|
 | **Automated** | Assertions in `tests/acceptance/`, repeatable with one command |
 | **Observed** | Exploratory sessions in a real browser. The input was sent step by step by scripts, the result was judged from screenshots, the measured page and the speech output. See [SESSION-NOTES.md](SESSION-NOTES.md) |
-| **By hand** | A person with a real device or their own screen reader. **Not done yet**, see the checklist below |
+| **By hand** | A person with mouse, keyboard and Windows Narrator, without scripts. See [MANUAL-SESSION.md](MANUAL-SESSION.md) |
 
 An axe scan alone does not decide any criterion.
 
@@ -42,7 +42,7 @@ An axe scan alone does not decide any criterion.
 
 ## Checklist for the tests by hand
 
-Start the installation with `npm run accept -- --keep` (needs Docker), open `http://localhost:13000`, sign in as `bob`. The password is in `seed/accounts.ts`. Remove it with `npm run clean`.
+`npm run manual` starts a small Gitea 1.25.5 with synthetic data. It needs no Docker and shows the address and the password. The manual session of 2026-12-28 did its cases H-01 to H-15. Still open:
 
 | ID | Step | Expected | Result, person, date |
 |---|---|---|---|
