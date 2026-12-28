@@ -24,10 +24,8 @@ export const bugs = {
   // Webhooks of 1.25.5, docs/integration/BUG-REPORTS.md
   'BUG-016': 'An edit through the API silently removes settings of a webhook',
   'BUG-017': 'An event that is lost in a redirect is recorded as delivered',
-  'BUG-018': 'Failed deliveries beyond the newest ten cannot be found or replayed in the web interface',
   'BUG-019': 'A new secret sent through the API is ignored without an error',
   'BUG-020': 'The assigned event of a new issue has invalid dates and is sent before the opened event',
-  'BUG-021': 'A normal restart ends a running delivery without a result and never repeats it',
   'BUG-022': 'The test button reports success but sends nothing to a webhook without push events',
 } as const;
 

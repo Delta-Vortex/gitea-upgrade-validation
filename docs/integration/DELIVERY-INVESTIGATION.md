@@ -36,7 +36,7 @@ The records of Gitea themselves were always complete: every change of an issue i
 
 | Situation | One worker | Four workers |
 |---|---|---|
-| 40 rapid status changes | In order | 8 to 23 of 41 events arrived after a newer one |
+| 40 rapid status changes | In order | 6 to 23 of 41 events arrived after a newer one |
 | Slow answer to `closed`, then `reopened` | In order | `closed` is processed last, although the issue is open |
 | Restart with waiting events | **Order can change**: seen in 3 of 9 runs | Not tested |
 
@@ -54,13 +54,13 @@ The default is half of the CPU cores, at most ten. A server with four or more co
 
 | Situation | Can it be found? | Can it be recovered? |
 |---|---|---|
-| Error status, timeout, no connection | Yes, with the reason. On the web page only among the newest ten (BUG-018) | Yes, by a replay |
+| Error status, timeout, no connection | Yes, with the reason. On the web page only among the newest ten (RISK-01) | Yes, by a replay |
 | Crash or restart during a delivery | Yes, as failed without a reason. The dot in the list stays green | Yes, by a replay |
 | Waiting during a crash or restart | Not necessary, they are sent after the start (REC-05, REC-06) | - |
-| Redirect 301, 302, 303 | **No** (BUG-017) | Only if the loss is noticed in another way |
-| Deactivated webhook | **Only by comparing** issues and events, 02-activity-vs-events.sql | **No**, there is no event to replay |
-| Subscription lost through the API | The same | **No** |
-| Failed more than seven days ago | The same. The daily clean-up deletes it (REC-08) | **No** |
+| Redirect 301, 302, 303 | **No** (BUG-017) | **Through the API: yes** (API-06) |
+| Deactivated webhook | **Only by comparing** issues and events, 02-activity-vs-events.sql | Not by a replay. **Through the API: yes** (API-06) |
+| Subscription lost through the API | The same | Not by a replay. **Through the API: yes** (API-06) |
+| Failed more than seven days ago | The same. The daily clean-up deletes it (REC-08) | Not by a replay. **Through the API: yes** (API-05) |
 
 Gitea sends no message about a failed delivery.
 
@@ -78,13 +78,37 @@ Do this within seven days, or raise `OLDER_THAN` in the section `cron.cleanup_ho
 
 ## Never sent
 
-Due date, lock and pin change an issue without an event (EVT-06). According to the source code the same is true for dependencies and a renamed label. If the reports need these, webhooks are not sufficient.
+Due date, lock and pin change an issue without an event (EVT-06). According to the source code the same is true for dependencies and a renamed label. The reporting service needs the current due date, so webhooks alone are not sufficient. See below.
+
+## Reconciliation through the API
+
+Integration Engineering treats the API as the source of the current status. A small copy of the issues (`support/issue-mirror.ts`) was kept this way to check that it works, with one and with four workers. The copy was compared with the database by [08-mirror-vs-records.sql](../../sql/integration/08-mirror-vs-records.sql) every time. It is not the production receiver.
+
+| Method | Request | Finds | Does not find |
+|---|---|---|---|
+| **After every event** | `GET /repos/{owner}/{repo}/issues/{number}` | The current status, title and due date, also after late, repeated and overtaken events (API-10) | Changes without an event |
+| **Read of the changes** | `GET /repos/{owner}/{repo}/issues?type=issues&state=all&since=...` | New and changed issues, **including the due date** (API-01, API-03) | Deleted issues |
+| **Complete read** | The same without `since`, all pages | Everything, also deleted issues and losses that Gitea does not record (API-05, API-06) | - |
+
+**Can it compensate for the missing due date events? Yes.** Adding, changing and removing a due date were all found by the read of the changes. Between two reads the due date can be outdated, unless another event of the issue arrives: every event contains the current due date (API-02).
+
+**Outage of 24 hours.** The failed events are still there and can be replayed (API-04). For the current status, a complete read is simpler and does not depend on the seven days: it restored the copy after the failed events were deleted (API-05). The age was simulated by changing the time of the records.
+
+**Comments and the history of the status** can be read later with `issues/comments?since=...` and `issues/{number}/timeline?since=...` (API-09).
+
+Suggested procedure:
+
+1. After every event, read the issue. Read the same issue only once at a time, so that an older answer never replaces a newer one.
+2. Read the changes regularly, with a small overlap, because `since` works with whole seconds. The interval decides how old a due date can be.
+3. Once a day, after an outage, after a restart and after every change of the webhook: a complete read.
+
+A token with the permission `read:issue` is sufficient, also for a private repository of its owner (API-08). A complete read of 120 issues took 4 requests and less than one second. Larger numbers were not measured. Issues that are deleted during a complete read can move others to an earlier page, so a missing issue should be confirmed with a single request.
 
 ## What the receiver needs
 
 | Safeguard | Because |
 |---|---|
-| Treat an event as a hint and read the current issue from the API, instead of applying the status in the event | Order, duplicates and replays then no longer matter |
+| Treat an event as a hint and read the current issue from the API, instead of applying the status in the event | Order, duplicates and replays then no longer matter (API-10) |
 | Do not use `X-Gitea-Delivery` alone to find duplicates | A replay has a new ID, and no header marks it as a replay (REC-02) |
 | Do not drop events only because their content is identical | Two real changes in the same second can look the same |
 | Store the event, answer with 2xx at once, and process it afterwards | Limit of 5 seconds, and slow receivers delay other webhooks |
@@ -93,4 +117,4 @@ Due date, lock and pin change an issue without an event (EVT-06). According to t
 | Distinguish events with `X-Gitea-Event-Type` | `X-Gitea-Event` is `issues` for labels, assignees and milestones too (EVT-03) |
 | Accept events of unknown issues | BUG-020 |
 | Use the ID of the repository, not its name | The name can change (PAY-03) |
-| Compare with Gitea regularly | The only protection against the unnoticed losses above |
+| Compare with Gitea regularly | The only protection against the unnoticed losses above. See below |

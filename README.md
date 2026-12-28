@@ -6,7 +6,7 @@ Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing install
 
 **Issue workflow in 1.25.5 (QA-013): not approved for wider use yet.** It works with a mouse, by touch and on small screens, but not reliably with a keyboard or a screen reader. See the [recommendation](docs/acceptance/RECOMMENDATION.md).
 
-**Webhook integration in 1.25.5 (QA-014): not ready for wider use yet.** Events are complete and correct in normal operation, but some losses are not visible. See the [recommendation](docs/integration/RECOMMENDATION.md).
+**Webhook integration in 1.25.5 (QA-014): webhooks alone are not ready for wider use.** Together with a regular reconciliation through the API they met the requirements in the test environment. See the [recommendation](docs/integration/RECOMMENDATION.md).
 
 Upgrade, QA-011:
 
@@ -27,7 +27,7 @@ User acceptance and accessibility, QA-013:
 Webhook integration and SQL reconciliation, QA-014:
 
 - [Recommendation](docs/integration/RECOMMENDATION.md) and [bug reports](docs/integration/BUG-REPORTS.md)
-- [Event delivery and recovery](docs/integration/DELIVERY-INVESTIGATION.md)
+- [Event delivery and recovery](docs/integration/DELIVERY-INVESTIGATION.md) and [integration risks](docs/integration/INTEGRATION-RISKS.md)
 - [SQL reconciliation](docs/integration/SQL-RECONCILIATION.md)
 - [Test plan](docs/integration/TEST-PLAN.md) and [execution report](docs/integration/EXECUTION-REPORT.md)
 
