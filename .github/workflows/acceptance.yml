@@ -1,0 +1,81 @@
+name: Issue Workflow Acceptance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Gitea version to test
+        default: 1.25.5
+
+permissions:
+  contents: read
+
+env:
+  TARGET_VERSION: ${{ inputs.target || '1.25.5' }}
+
+# Separate from upgrade-validation.yml, which is not changed by QA-013.
+jobs:
+  # Must be green: workflow, access, keyboard, reflow and accessibility baseline.
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: acceptance
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Chrome is part of the runner.
+      - run: npx playwright install --with-deps firefox webkit
+      - name: Acceptance tests
+        id: tests
+        run: npm run accept
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/acceptance/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-acceptance
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
+
+  # Red while the target version has confirmed defects (docs/acceptance/BUG-REPORTS.md).
+  acceptance-known-defects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: acceptance-known-defects
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known defects of the issue workflow
+        id: tests
+        run: npm run accept:known-defects
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/acceptance-known-defects/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-acceptance-known-defects
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
