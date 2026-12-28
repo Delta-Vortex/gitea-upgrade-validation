@@ -40,7 +40,7 @@
 **Charter:** explore the pages at 320 and 390 pixels and at 200 % zoom to find cut off content.
 
 - Title without spaces, long address, wide table, long code: no horizontal scrolling of the page.
-- All filters, menus and the navigation were opened. Only the assignee filter leaves the screen: 90 pixels at the left, up to a width of 390. At 412 it fits. → BUG-006
+- All filters, menus and the navigation were opened. Only the assignee filter leaves the screen: 90 pixels at the left, up to a width of 390. At 412 it fits. A later check showed that this depends on the font. → BUG-006
 - Real zoom of 200 % (Ctrl and +) in a window of 1280 pixels: create, comment and close work. [Screenshot](evidence/zoom-200-percent-chrome.png)
 - Text spacing of WCAG 1.4.12: nothing cut off.
 - The link counters for watchers, stars and forks are 20 to 23 pixels wide, less than 24.

@@ -5,7 +5,7 @@ import { choose, expect, sidebar, test, ui } from '../../support/acceptance.ts';
  * Visible elements that are cut off at the left or right edge of the page. Elements inside a
  * container that scrolls, e.g. a wide table, do not count: WCAG 1.4.10 allows them.
  */
-async function cutOff(page: Page): Promise<string[]> {
+async function measure(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const found: string[] = [];
@@ -20,6 +20,19 @@ async function cutOff(page: Page): Promise<string[]> {
     }
     return found;
   });
+}
+
+/**
+ * Gitea folds the tab bar of the repository shortly after the page is loaded. Until then, the page
+ * is too wide. Only what is still cut off after five seconds counts.
+ */
+async function cutOff(page: Page): Promise<string[]> {
+  let found = await measure(page);
+  for (let attempt = 0; found.length > 0 && attempt < 50; attempt++) {
+    await page.waitForTimeout(100);
+    found = await measure(page);
+  }
+  return found;
 }
 
 const LONG = [

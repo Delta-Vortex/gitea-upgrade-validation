@@ -13,7 +13,7 @@ Files are in `tests/acceptance/`. The tests carry the criterion as a tag, e.g. `
 | UAT-007 | `keyboard`, `axe` | Sessions 1, 5 | BUG-005, BUG-008, BUG-009, BUG-014 | Not met |
 | UAT-008 | `validation` | Session 5 | BUG-005, BUG-010, BUG-011 | Not met |
 | UAT-009 | `reflow`, `axe` | Session 4 | BUG-006 | Met with a restriction |
-| UAT-010 | `axe`, workflow `acceptance.yml` | - | - | Met locally, CI open |
+| UAT-010 | `axe`, workflow `acceptance.yml` | - | - | Met if [CI](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2) is green |
 
 Every defect has a test in `acceptance-defects.spec.ts`.
 

@@ -42,21 +42,19 @@ for (const [menu, entry] of [['Labels', 'bug'], ['Assignees', 'alice']] as const
   });
 }
 
-test('the assignee filter fits on a phone', {
-  ...knownDefect('BUG-006', 'cut off at the left: 320, 360, 390'), tag: ['@UAT-005', '@UAT-009'],
+// Between 321 and about 400 pixels it depends on the font whether the menu fits, see the bug report.
+test('the assignee filter fits on a screen of 320 pixels', {
+  ...knownDefect('BUG-006', 'cut off at the left'), tag: ['@UAT-005', '@UAT-009'],
 }, async ({ desk, pageAs }) => {
   const page = await pageAs('bob', `/${desk.repo}/issues`);
-  const cut: number[] = [];
-  for (const width of [320, 360, 390]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.reload();
-    const filter = page.locator('.issue-list-toolbar-right .ui.dropdown').filter({ hasText: /^\s*Assignee/ }).first();
-    await filter.click();
-    const menu = filter.locator(':scope > .menu');
-    await expect(menu).toBeVisible();
-    if ((await menu.boundingBox())!.x < 0) cut.push(width);
-  }
-  expectBehaviour(`cut off at the left: ${cut.join(', ') || 'never'}`, 'cut off at the left: never');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  const filter = page.locator('.issue-list-toolbar-right .ui.dropdown').filter({ hasText: /^\s*Assignee/ }).first();
+  await filter.click();
+  const menu = filter.locator(':scope > .menu');
+  await expect(menu).toBeVisible();
+  const { x, width } = (await menu.boundingBox())!;
+  expectBehaviour(x < 0 ? 'cut off at the left' : x + width > 320 ? 'cut off at the right' : 'completely visible', 'completely visible');
 });
 
 test('the preview can be opened with the keyboard', {

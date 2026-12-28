@@ -1,8 +1,8 @@
 # User Acceptance and Release Recommendation - Issue Workflow, Gitea 1.25.5 (QA-013)
 
-**Recommendation: do not approve the wider use yet.** The workflow works with a mouse, by touch and on small screens, and private issues are protected. For people who use only a keyboard or a screen reader, it does not meet the acceptance criteria.
+**Recommendation: do not approve the wider use yet.** The workflow works with a mouse, with emulated touch and on small screens, and private issues are protected. For people who use only a keyboard or a screen reader, it does not meet the acceptance criteria.
 
-Date: 2026-12-28. State: before the first CI run, see [open points](#open-points).
+Date: 2026-12-28. CI: [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
 
 ## Acceptance criteria
 
@@ -12,12 +12,12 @@ Date: 2026-12-28. State: before the first CI run, see [open points](#open-points
 | UAT-002 Assign, label, close, reopen | **Met** | With the keyboard, only if the menu is closed with Escape (BUG-004) |
 | UAT-003 Understandable feedback, no lost input | **Not met** | Entered text always survived. But an emptied title is discarded without a message (BUG-010), a comment of spaces is accepted (BUG-012), two messages are technical (BUG-013) |
 | UAT-004 Private issues protected | **Met** | |
-| UAT-005 Desktop and mobile sizes | **Met with a restriction** | The core workflow works. The assignee filter is cut off (BUG-006). Emulated phones only |
+| UAT-005 Desktop and mobile sizes | **Met with a restriction** | The core workflow works. The assignee filter can be cut off, depending on the font (BUG-006). Emulated phones only |
 | UAT-006 Keyboard alone | **Not met** | Labels and assignees are lost when the menu is left with Tab (BUG-004). The preview cannot be reached (BUG-007) |
 | UAT-007 Names, focus, order | **Not met** | Silent menus (BUG-005), missing names (BUG-008), no visible focus on the upload area (BUG-009) |
 | UAT-008 Errors and status for assistive technology | **Not met** | The errors for a new issue are announced. A closed issue, a chosen label and a refused title are not (BUG-005, BUG-010, BUG-011) |
 | UAT-009 200 % zoom and 320 CSS pixels | **Met with a restriction** | The core workflow works. The assignee filter is cut off at 320 pixels (BUG-006) |
-| UAT-010 Reproducible automated checks | **Met locally, CI not run yet** | The 177 existing tests are unchanged |
+| UAT-010 Reproducible automated checks | **Met** if the job `acceptance` of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2) is green | The first run found two problems of the tests, both corrected. The jobs of QA-011 have the same results as before |
 
 ## Conditions for the approval
 
@@ -36,10 +36,9 @@ The defects were also checked on a clean installation of **1.27.3**, the newest 
 
 | Risk or limitation | Consequence |
 |---|---|
-| Firefox and Safari's engine run for the first time in CI | No statement about them before the first CI run |
-| No physical phone or tablet | Touch keyboard, TalkBack and VoiceOver are unknown |
+| No physical phone or tablet | Touch keyboard, TalkBack, VoiceOver and the real Safari are unknown |
 | No NVDA or Narrator, no regular screen reader user | Orca on Linux can behave differently |
-| The local runs did not use Docker | See the [execution report](EXECUTION-REPORT.md#environment). CI uses the upgraded installation of QA-011 |
+| The local runs did not use Docker | See the [execution report](EXECUTION-REPORT.md#environment). CI used the upgraded installation of QA-011 with the official images and had the same results |
 | 1.25.5 lacks security fixes of 1.26.0 | Known from [QA-011](../RELEASE-RECOMMENDATION.md) |
 
 ## Decisions needed from Product

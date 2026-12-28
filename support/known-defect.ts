@@ -11,7 +11,7 @@ export const bugs = {
   // Issue workflow of 1.25.5, docs/acceptance/BUG-REPORTS.md
   'BUG-004': 'Labels and assignees chosen with the keyboard are lost when the menu is left with Tab',
   'BUG-005': 'The label and assignee menus tell a screen reader nothing',
-  'BUG-006': 'The assignee filter is cut off on phones',
+  'BUG-006': 'The assignee filter is cut off on small screens',
   'BUG-007': 'The preview cannot be opened with the keyboard',
   'BUG-008': 'Controls have no accessible name',
   'BUG-009': 'The upload area does not show the focus',
