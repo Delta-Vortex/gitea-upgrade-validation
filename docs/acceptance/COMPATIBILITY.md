@@ -6,12 +6,14 @@
 |---|---|---|---|---|---|---|---|---|
 | Chrome 159 | Desktop, Linux | Real browser | Passed | Passed | Passed, BUG-004, BUG-007 | Passed, BUG-006 | Passed against the accepted list | Orca, partly failed |
 | Chrome 159 | Pixel 7 | Emulated | Passed | Passed | Not applicable | Passed | - | - |
-| Firefox | Desktop, Linux | Real browser | CI | CI | CI | CI | - | - |
-| WebKit | iPhone 15 | Emulated, not Safari | CI | CI | Not applicable | CI | - | - |
+| Firefox of Playwright | Desktop, Linux | Real browser | Passed | Passed | Passed | Passed | - | - |
+| WebKit of Playwright | iPhone 15 | Emulated, not Safari | Passed | Passed | Not applicable | Workflow passed. Cut off content: test corrected, see below | - | - |
 | Edge, Safari | Desktop | - | Not tested | Not tested | Not tested | Not tested | - | - |
 | Any | Physical phone or tablet | - | Not tested | Not tested | Not tested | Not tested | - | - |
 
-"CI" means: runs for the first time in the checks of the pull request, no result yet.
+Firefox and WebKit ran only in CI. Two WebKit tests failed in the first run because of the test itself, see the [execution report](EXECUTION-REPORT.md#corrected-test-problems). Their current result is in the checks of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
+
+The tests of the known defects run only in Chrome.
 
 | Assistive technology | Status |
 |---|---|

@@ -5,7 +5,7 @@
 | BUG-004 | Labels and assignees chosen with the keyboard are lost when the menu is left with Tab | High | 2.4.11 | UAT-006 |
 | BUG-005 | The label and assignee menus tell a screen reader nothing | High | 4.1.2 | UAT-007, UAT-008 |
 | BUG-008 | Controls have no accessible name | High | 4.1.2, 1.3.1 | UAT-007 |
-| BUG-006 | The assignee filter is cut off on phones | Medium | 1.4.10 | UAT-005, UAT-009 |
+| BUG-006 | The assignee filter is cut off on small screens | Medium | 1.4.10 | UAT-005, UAT-009 |
 | BUG-007 | The preview cannot be opened with the keyboard | Medium | 2.1.1 | UAT-006 |
 | BUG-009 | The upload area does not show the focus | Medium | 2.4.7 | UAT-007 |
 | BUG-010 | An empty new title is discarded without a message | Medium | 3.3.1 | UAT-003, UAT-008 |
@@ -14,7 +14,7 @@
 | BUG-012 | A comment of spaces is accepted with Ctrl+Enter | Low | - | UAT-003 |
 | BUG-013 | Error messages are not understandable | Low | - | UAT-003 |
 
-**Environment:** Gitea 1.25.5, PostgreSQL 14, Chrome 159, Linux. **Reproducibility:** always. **Tests:** `tests/acceptance/acceptance-defects.spec.ts`, one or more for each defect. BUG-001 to BUG-003 belong to [QA-011](../BUG-REPORTS.md).
+**Environment:** Gitea 1.25.5, PostgreSQL 14, Chrome 159, Linux, and with the upgraded installation of QA-011 in CI. **Reproducibility:** always. **Tests:** `tests/acceptance/acceptance-defects.spec.ts`, one or more for each defect. BUG-001 to BUG-003 belong to [QA-011](../BUG-REPORTS.md).
 
 **Preconditions** unless stated otherwise: a private repository with labels and an issue, signed in with write access, issue page open.
 
@@ -49,16 +49,26 @@
 
 **Evidence:** [speech output](evidence/screen-reader-orca.txt), section "Labels"
 
-## BUG-006 - The assignee filter is cut off on phones
+## BUG-006 - The assignee filter is cut off on small screens
 
 **Severity:** Medium
 
-1. Open the issue list with a width of 320 to 390 CSS pixels.
+1. Open the issue list with a width of 320 CSS pixels.
 2. Open the filter "Assignee".
 
 **Expected:** The menu is completely visible.
 
-**Actual:** 90 pixels at the left are outside the screen and cannot be scrolled into view. The search field and the beginning of the names are not visible. At 412 pixels it fits.
+**Actual:** The left part is outside the screen and cannot be scrolled into view. The search field and the beginning of the names are not visible.
+
+The font of the device decides how much is missing and up to which width:
+
+| Font | Missing at 320 | Cut off at 360 to 390 |
+|---|---|---|
+| Inter | 90 pixels | Yes |
+| Liberation Sans | 60 pixels | No |
+| DejaVu Sans | 41 pixels | No |
+
+At 412 pixels it fits with all three. The fonts of real phones were not tested.
 
 **Evidence:** [screenshot](evidence/BUG-006-assignee-filter-320px.png)
 
