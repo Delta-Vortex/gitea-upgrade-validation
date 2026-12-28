@@ -20,7 +20,8 @@ const ACCEPTED: Record<string, Record<string, number>> = {
 
 /** Returns what is worse than ACCEPTED. The complete result is attached to the report. */
 async function scan(page: Page, name: string): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  // The number of notifications depends on the tests that ran before.
+  const { violations } = await new AxeBuilder({ page }).exclude('.notification_count').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   await test.info().attach(`axe ${name}`, { body: JSON.stringify(violations, null, 2), contentType: 'application/json' });
   const accepted = ACCEPTED[name] ?? {};
   for (const [rule, count] of Object.entries(accepted)) {

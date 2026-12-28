@@ -1,6 +1,6 @@
 # Exploratory Session Notes (QA-013)
 
-2026-12-28, Gitea 1.25.5, Chrome 159 on Linux. The sessions were driven step by step with scripts that send real key presses and clicks. The results were judged from screenshots, the measured page and the speech output. They are observations, not automated assertions. Confirmed findings became tests afterwards.
+2026-12-28, Gitea 1.25.5, Chrome 159 on Linux. The sessions were driven step by step with scripts that send real key presses and clicks. The results were judged from screenshots, the measured page and the speech output. They are observations, not automated assertions. The session by hand is in [MANUAL-SESSION.md](MANUAL-SESSION.md). Confirmed findings became tests afterwards.
 
 ## Session 1: layout and tab order
 
@@ -52,10 +52,10 @@
 | Step | Announced |
 |---|---|
 | New issue | "Title entry required." Good |
-| Title of spaces | "Title cannot be empty". Good |
+| Title of spaces | "Title cannot be empty". Good with Orca. Narrator does not read it → BUG-015 |
 | Empty title | "Title entry required." The message of the browser itself was not heard |
 | Issue created | Title of the new page. Good |
-| Down, Down, Enter in the label menu | **Nothing** → BUG-005 |
+| Down, Down, Enter in the label menu | **Nothing** with Orca. Narrator reads the names, but not the selection → BUG-005 |
 | Issue closed | Only the unchanged title of the page, **not the status** → BUG-011 |
 | Edit | "Screen reader issue", the old title, but not what the field is → BUG-008 |
 | Emptied title saved | Only the title of the page → BUG-010 |

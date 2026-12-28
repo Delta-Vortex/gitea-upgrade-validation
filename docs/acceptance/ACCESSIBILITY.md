@@ -26,8 +26,8 @@ Assessed: issue list, new issue, issue page with its menus. This is an assessmen
 | 2.5.8 Target size | AA | Review | axe | Counters of 20 to 23 pixels next to Watch, Star and Fork. Exceptions of the criterion were not examined |
 | 3.3.1 Error identification | A | Fail | Automated | Emptied title (BUG-010) |
 | 3.3.2 Labels or instructions | A | Review | Observed | The title of a new issue has only a placeholder. Orca reads it, but it disappears while typing |
-| 4.1.2 Name, role, value | A | Fail | Automated, Orca | BUG-005, BUG-008 |
-| 4.1.3 Status messages | AA | Pass | Automated, Orca | Error messages are announced. A changed status reloads the page, so this criterion does not cover it. UAT-008 does (BUG-011) |
+| 4.1.2 Name, role, value | A | Fail | Automated, Orca, Narrator | BUG-005, BUG-008 |
+| 4.1.3 Status messages | AA | Review | Automated, Orca, Narrator | Error messages are in a live region. Orca announces them, Narrator does not (BUG-015). A changed status reloads the page, so this criterion does not cover it. UAT-008 does (BUG-011) |
 
 ## Automated scan
 
@@ -43,4 +43,4 @@ axe-core 4.14 with the rules for WCAG 2.0 to 2.2, A and AA. `tests/acceptance/ax
 | `aria-allowed-attr`, `aria-prohibited-attr` | Wrong attribute on the font button and on a symbol. No effect noticed |
 | `label-content-name-mismatch` | Number of notifications is not in the name. Depends on the data |
 
-**What the scan did not find:** BUG-004, BUG-006, BUG-007, BUG-009, BUG-010, BUG-011 and the silent selection of BUG-005. They needed a keyboard, a small screen or a screen reader.
+**What the scan did not find:** BUG-004, BUG-006, BUG-007, BUG-009, BUG-010, BUG-011, BUG-015 and the missing selection of BUG-005. They needed a keyboard, a small screen or a screen reader. Two screen readers gave two different results, so one is not enough.

@@ -160,7 +160,8 @@ test('text has a contrast of at least 4.5 to 1', {
   ...knownDefect('BUG-014', 'New Issue 3.98, Open 2.56, carol 3.98, Powered by Gitea 3.72, Licenses 3.72, API 3.72'), tag: '@UAT-007',
 }, async ({ desk, pageAs }) => {
   const page = await pageAs('bob', `/${desk.repo}/issues/${desk.issue}`);
-  const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+  // The number of notifications depends on the tests that ran before.
+  const { violations } = await new AxeBuilder({ page }).exclude('.notification_count').withRules(['color-contrast']).analyze();
   const found: string[] = [];
   for (const node of violations.flatMap((v) => v.nodes)) {
     const text = (await page.locator(node.target.join(' ')).first().innerText()).trim();

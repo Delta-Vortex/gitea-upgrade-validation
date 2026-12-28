@@ -17,6 +17,7 @@ Upgrade, QA-011:
 User acceptance and accessibility, QA-013:
 
 - [Recommendation](docs/acceptance/RECOMMENDATION.md) and [bug reports](docs/acceptance/BUG-REPORTS.md)
+- [Manual session on Windows with Narrator](docs/acceptance/MANUAL-SESSION.md)
 - [Test plan](docs/acceptance/TEST-PLAN.md), [execution report](docs/acceptance/EXECUTION-REPORT.md) and [session notes](docs/acceptance/SESSION-NOTES.md)
 - [Accessibility assessment](docs/acceptance/ACCESSIBILITY.md)
 - [Traceability](docs/acceptance/TRACEABILITY.md) and [compatibility](docs/acceptance/COMPATIBILITY.md)
@@ -39,6 +40,7 @@ npm ci
 | `npm run validate:known-defects` | Only the confirmed defects, before and after the upgrade. Fails while they exist |
 | `npm run accept` | Acceptance and accessibility tests of the issue workflow in 1.25.5. Must pass |
 | `npm run accept:known-defects` | Only the confirmed defects of the issue workflow. Fails while they exist |
+| `npm run manual` | A small Gitea for tests by hand. Needs no Docker |
 | `npm run test:unit` | Unit tests of the support code. Needs no Docker |
 | `npm run report` | Open the HTML report of the last run |
 | `npm run clean` | Remove an installation that an interrupted run left behind |
