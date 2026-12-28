@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Confirmed defects of the target version (docs/BUG-REPORTS.md, docs/acceptance/BUG-REPORTS.md). Their tests keep the normal
- * assertions and FAIL while the defect exists.
+ * Confirmed defects of the target version (docs/BUG-REPORTS.md, docs/acceptance/BUG-REPORTS.md,
+ * docs/integration/BUG-REPORTS.md). Their tests keep the normal assertions and FAIL while the
+ * defect exists.
  */
 export const bugs = {
   'BUG-001': 'SSH access to a wiki opens the code repository instead',
@@ -20,6 +21,14 @@ export const bugs = {
   'BUG-012': 'A comment of spaces is accepted with Ctrl+Enter',
   'BUG-013': 'Error messages are not understandable',
   'BUG-014': 'The contrast of buttons, links and the status is too low',
+  // Webhooks of 1.25.5, docs/integration/BUG-REPORTS.md
+  'BUG-016': 'An edit through the API silently removes settings of a webhook',
+  'BUG-017': 'An event that is lost in a redirect is recorded as delivered',
+  'BUG-018': 'Failed deliveries beyond the newest ten cannot be found or replayed in the web interface',
+  'BUG-019': 'A new secret sent through the API is ignored without an error',
+  'BUG-020': 'The assigned event of a new issue has invalid dates and is sent before the opened event',
+  'BUG-021': 'A normal restart ends a running delivery without a result and never repeats it',
+  'BUG-022': 'The test button reports success but sends nothing to a webhook without push events',
 } as const;
 
 export const DEFECT = 'issue';

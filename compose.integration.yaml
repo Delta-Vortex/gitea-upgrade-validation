@@ -1,0 +1,6 @@
+# Added to compose.yaml by scripts/integrate.ts (QA-014). Everything else is the installation of QA-011.
+services:
+  gitea:
+    environment:
+      # Gitea's default is half of the CPU cores, at most 10. Fixed here, because it decides about the order.
+      GITEA__queue_0x2E_webhook_sender__MAX_WORKERS: ${WEBHOOK_WORKERS:?}
