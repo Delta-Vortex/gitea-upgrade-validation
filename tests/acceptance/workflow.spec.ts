@@ -1,10 +1,10 @@
-import { choose, expect, ISSUE, sidebar, test, ui } from '../../support/acceptance.ts';
+import { choose, expect, ISSUE, openEditor, sidebar, test, ui } from '../../support/acceptance.ts';
 
 // UAT-001 and UAT-002 with a pointer. The same tests run on desktop and on emulated phones (UAT-005).
 test.describe('Workflow', { tag: '@UAT-005' }, () => {
   test('a contributor creates an issue, finds it and comments on it', { tag: '@UAT-001' }, async ({ as, desk, pageAs }) => {
     const page = await pageAs('carol', `/${desk.repo}/issues`);
-    await page.getByRole('link', { name: 'New Issue' }).click();
+    await openEditor(page, 'New Issue');
     await ui.title(page).fill('Report is empty');
     await ui.editor(page).fill('The **report** has no rows.');
     await ui.create(page).click();
@@ -14,7 +14,7 @@ test.describe('Workflow', { tag: '@UAT-005' }, () => {
     await expect(ui.state(page)).toHaveText('Open');
 
     await page.goto(`/${desk.repo}/issues`);
-    await page.getByRole('link', { name: 'Report is empty' }).click();
+    await openEditor(page, 'Report is empty');
     await ui.editor(page).fill('It also happens in March.');
     await ui.comment(page).click();
     await expect(ui.comments(page).last()).toContainText('It also happens in March.');

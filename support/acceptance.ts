@@ -69,6 +69,15 @@ export const ui = {
   comments: (page: Page) => page.locator('.comment-list .comment-body'),
 };
 
+/**
+ * Follows a link to a page with an editor. The upload field appears late and moves the buttons below
+ * it down. A click at that moment has no effect, so the test continues when the field is there.
+ */
+export async function openEditor(page: Page, link: string): Promise<void> {
+  await page.getByRole('link', { name: link }).click();
+  await expect(page.getByRole('button', { name: 'Drop files or click here to upload.' })).toBeVisible();
+}
+
 /** A menu in the sidebar of an issue. */
 export function sidebar(page: Page, name: 'Labels' | 'Assignees') {
   const field = name === 'Labels' ? 'label_ids' : 'assignee_ids';

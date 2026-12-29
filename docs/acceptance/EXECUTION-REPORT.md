@@ -24,6 +24,10 @@ First CI run: commit `3d99fbf`. The results after the corrections are in the [wo
 | Two failures in `safari-ios-emulated`: the page is 1002 pixels wide instead of 320 or 640 | Test. Gitea folds the tab bar shortly after loading, and the test measured before that. The screenshots show the correct page. Reproduced in Chrome with an artificial delay | The test waits up to five seconds. What is still cut off then fails |
 | BUG-006 was only seen at 320 pixels, registered were 320, 360 and 390 | Test and bug report. The width depends on the font, and CI has other fonts | The test uses 320 pixels, where the defect always occurs. The bug report names the fonts |
 
+| Result of the run on commit `f7cbe3d` | Cause | Correction |
+|---|---|---|
+| One failure in `firefox-desktop`: at 320 pixels the issue is not created, the form stays open | Test. The upload field appears shortly after loading and moves the button Create Issue 40 pixels down. The server log shows that no request was sent. A movement during the click gives the same result in Chrome, 10 of 10 times | The test waits until the upload field is visible before it uses the form |
+
 **Do the tests notice a problem?** Checked by hand: the access test fails when it runs as a user with access, the reflow test fails with the defective assignee filter, the axe test fails with an added button without a name (this check is part of the suite).
 
 ## Results by hand
