@@ -16,8 +16,8 @@ Limits of the delivery. The [documentation of Gitea](https://docs.gitea.com/usag
 
 ## Details
 
-**RISK-01.** Twelve failures, ten entries, and `?page=2` shows the same ones. See [the page after an outage with 16 failures](evidence/BUG-018-only-ten-of-16-failures.png). The dot in the list of webhooks only shows the last result and is [green again](evidence/M-04-list-green-although-event-lost.png) after the next success. A larger `PAGING_NUM` in the section `webhook` should show more entries (not tested).
+**RISK-01.** Twelve failures, ten entries, and `?page=2` shows the same ones. Seen after an outage with 16 failures (M-08). The dot in the list of webhooks only shows the last result and is green again after the next success. A larger `PAGING_NUM` in the section `webhook` should show more entries (not tested).
 
-**RISK-02.** Gitea ended about 0.3 seconds after the stop signal, although its default for `GRACEFUL_HAMMER_TIME` is 60 seconds. The delivery has [no reason in the history](evidence/M-07-interrupted-delivery.png) and the [list stays green](evidence/M-07-list-green-after-crash.png). Whether the Gitea project sees this as a defect can be asked there. Events that were still waiting are sent after the start.
+**RISK-02.** Gitea ended about 0.3 seconds after the stop signal, although its default for `GRACEFUL_HAMMER_TIME` is 60 seconds. The delivery has no reason in the history and the list stays green. Whether the Gitea project sees this as a defect can be asked there. Events that were still waiting are sent after the start.
 
 RISK-01 and RISK-02 also exist in 1.27.3, the newest version on 2026-12-28.

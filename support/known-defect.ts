@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * Confirmed defects of the target version (docs/BUG-REPORTS.md, docs/acceptance/BUG-REPORTS.md,
- * docs/integration/BUG-REPORTS.md). Their tests keep the normal assertions and FAIL while the
+ * docs/integration/BUG-REPORTS.md, docs/security/BUG-REPORTS.md). Their tests keep the normal assertions and FAIL while the
  * defect exists.
  */
 export const bugs = {
@@ -27,6 +27,16 @@ export const bugs = {
   'BUG-019': 'A new secret sent through the API is ignored without an error',
   'BUG-020': 'The assigned event of a new issue has invalid dates and is sent before the opened event',
   'BUG-022': 'The test button reports success but sends nothing to a webhook without push events',
+  // Access control of 1.25.5, docs/security/BUG-REPORTS.md
+  'BUG-023': 'A fork still gets new commits of a private repository after the access was removed',
+  'BUG-024': 'Users with read access can change the wiki with Git over HTTP',
+  'BUG-025': 'The scopes of a token are not enforced for downloads and for Git with a token header',
+  'BUG-026': 'An LFS authorization stays valid after the access was reduced or removed',
+  'BUG-027': 'Git reveals whether a private repository exists',
+  'BUG-028': 'The old address of a renamed private repository reveals its new name to everybody',
+  'BUG-029': 'Current titles and descriptions stay visible after the access was lost',
+  'BUG-030': 'A token for public repositories only lists private ones',
+  'BUG-031': 'The public list of topics contains topics of private repositories',
 } as const;
 
 export const DEFECT = 'issue';

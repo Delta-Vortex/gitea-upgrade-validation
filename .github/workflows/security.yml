@@ -1,0 +1,80 @@
+name: Access Control
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Gitea version to test
+        default: 1.25.5
+
+permissions:
+  contents: read
+
+env:
+  TARGET_VERSION: ${{ inputs.target || '1.25.5' }}
+
+# Separate from the other workflows, which are not changed by QA-015.
+jobs:
+  # Must be green: permissions matrix, complete API, isolation, lifecycle, tokens and scopes.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUN_ID: security
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # One browser test uses the Google Chrome of the runner.
+      - name: Authorization regression tests
+        id: tests
+        run: npm run authorize
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/security/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-security
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
+
+  # Red while the target version has confirmed defects (docs/security/BUG-REPORTS.md).
+  security-known-defects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: security-known-defects
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known defects of the access control
+        id: tests
+        run: npm run authorize:known-defects
+      - name: Summary
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: cat test-results/security-known-defects/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        with:
+          name: report-security-known-defects
+          path: |
+            test-results/
+            !test-results/*/private/
+          overwrite: true
+          retention-days: 14
