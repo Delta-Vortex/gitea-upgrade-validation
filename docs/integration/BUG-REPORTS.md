@@ -30,7 +30,7 @@
 
 **Workaround:** Send all settings with every edit, or use the web page, which keeps the events (test WEB-01).
 
-**Evidence:** [the page after the edit](evidence/BUG-016-after-api-edit.png): only "Push" is selected, the authorization header is empty.
+**Evidence:** the page after the edit, step M-05 of the [execution report](EXECUTION-REPORT.md#manual-investigation): only "Push" is selected, the authorization header is empty.
 
 ## BUG-017 - An event that is lost in a redirect is recorded as delivered
 
@@ -47,7 +47,7 @@
 
 **Workaround:** Use the final address of the receiver. The receiver must never redirect.
 
-**Evidence:** [the delivery history](evidence/BUG-017-redirect-shown-as-success.png) of an event that was lost.
+**Evidence:** the delivery history of an event that was lost, step M-06 of the [execution report](EXECUTION-REPORT.md#manual-investigation).
 
 ## BUG-019 - A new secret sent through the API is ignored without an error
 

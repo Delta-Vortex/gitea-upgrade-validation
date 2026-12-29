@@ -51,12 +51,12 @@ Webhook pages of the repository `alice/reporting-demo`, 2026-12-28, Chrome on Li
 |---|---|---|---|
 | M-01 | New webhook, "Custom Events", all five issue events | Saved with exactly these events | Passed |
 | M-02 | "Test Push Event" | No entry in the history, nothing received | **Failed**, BUG-022 |
-| M-03 | Receiver answers 503 | [Red dot](evidence/M-03-list-after-failure.png) in the list. The history shows [status and answer](evidence/M-03-failed-delivery-with-reason.png) | Passed |
-| M-04 | The next event succeeds | The dot is [green again](evidence/M-04-list-green-although-event-lost.png), although the earlier event is missing downstream. Only the history shows it | Note, RISK-01 |
-| M-05 | The page after an edit through the API that changes nothing | [Only "Push" is selected](evidence/BUG-016-after-api-edit.png), the authorization header is empty | **Failed**, BUG-016 |
-| M-06 | Receiver redirects with 302 | [Green, status 200](evidence/BUG-017-redirect-shown-as-success.png). The receiver got a GET request without content | **Failed**, BUG-017 |
-| M-07 | Gitea crashes during a delivery | [Failed, without request or response](evidence/M-07-interrupted-delivery.png). The dot in the list [stays green](evidence/M-07-list-green-after-crash.png) | Note, RISK-02 |
-| M-08 | Outage with 14 more events | The database has 16 failures, [the page shows ten](evidence/BUG-018-only-ten-of-16-failures.png) and no further pages | Note, RISK-01 |
+| M-03 | Receiver answers 503 | Red dot in the list. The history shows status and answer | Passed |
+| M-04 | The next event succeeds | The dot is green again, although the earlier event is missing downstream. Only the history shows it | Note, RISK-01 |
+| M-05 | The page after an edit through the API that changes nothing | Only "Push" is selected, the authorization header is empty | **Failed**, BUG-016 |
+| M-06 | Receiver redirects with 302 | Green, status 200. The receiver got a GET request without content | **Failed**, BUG-017 |
+| M-07 | Gitea crashes during a delivery | Failed, without request or response. The dot in the list stays green | Note, RISK-02 |
+| M-08 | Outage with 14 more events | The database has 16 failures, the page shows ten and no further pages | Note, RISK-01 |
 | M-09 | Secret and authorization header on the page | The secret is hidden as dots, the authorization header is readable for administrators of the repository | Passed, with a note |
 | M-10 | Deactivated webhook | Replay and test are switched off. The dot in the list does not show that the webhook is inactive | Passed, with a note |
 
