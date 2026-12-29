@@ -28,9 +28,9 @@ Date: 2026-12-28. Based on automated tests, scripted exploratory sessions and a 
 
 Until then, a limited use by a known group is possible if nobody in it depends on a keyboard or a screen reader.
 
-## An upgrade does not solve it
+## An upgrade to 1.27.3 does not solve it
 
-The defects were also checked on a clean installation of **1.27.3**, the newest release found on 2026-12-28. BUG-004 to BUG-012 and BUG-014 still exist there (BUG-004 and BUG-005 checked with the label menu). In BUG-008 only the name of the reaction menu was added. In BUG-013 the message for a lost connection is unchanged, a lost session was not assessed. BUG-015 was not checked. The fixes must come from the Gitea project or from an own change. Whether the project already knows the defects was not researched.
+The defects were also checked on a clean installation of **1.27.3** on 2026-12-28. Newer versions exist and were not checked. BUG-004 to BUG-012 and BUG-014 still exist there (BUG-004 and BUG-005 checked with the label menu). In BUG-008 only the name of the reaction menu was added. In BUG-013 the message for a lost connection is unchanged, a lost session was not assessed. BUG-015 was not checked. The fixes must come from the Gitea project or from an own change. Whether the project already knows the defects was not researched.
 
 ## Open points
 

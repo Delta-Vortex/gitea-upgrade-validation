@@ -20,4 +20,4 @@ Limits of the delivery. The [documentation of Gitea](https://docs.gitea.com/usag
 
 **RISK-02.** Gitea ended about 0.3 seconds after the stop signal, although its default for `GRACEFUL_HAMMER_TIME` is 60 seconds. The delivery has no reason in the history and the list stays green. Whether the Gitea project sees this as a defect can be asked there. Events that were still waiting are sent after the start.
 
-RISK-01 and RISK-02 also exist in 1.27.3, the newest version on 2026-12-28.
+RISK-01 and RISK-02 also exist in 1.27.3. Newer versions were not checked.

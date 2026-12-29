@@ -69,10 +69,10 @@
 - Another public issue that mentions a private one shows only the text that its author wrote, no title.
 - `carol` sent the requests of hidden buttons directly: refused.
 
-## Session 7: newest version
+## Session 7: version 1.27.3
 
 **Charter:** find out whether 1.27.3 solves the defects. Clean installation, known-defect tests, and BUG-004 and BUG-005 checked separately because the menu changed.
 
-- All of them still exist, details in the [recommendation](RECOMMENDATION.md#an-upgrade-does-not-solve-it).
+- All of them still exist, details in the [recommendation](RECOMMENDATION.md#an-upgrade-to-1273-does-not-solve-it).
 - Seen once and not examined further: in the label menu of 1.27.3, typing a name and pressing Enter did not select the match.
 - Some acceptance tests need changes before they can judge 1.27.
