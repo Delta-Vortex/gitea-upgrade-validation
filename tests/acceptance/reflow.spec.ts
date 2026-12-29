@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { choose, expect, sidebar, test, ui } from '../../support/acceptance.ts';
+import { choose, expect, openEditor, sidebar, test, ui } from '../../support/acceptance.ts';
 
 /**
  * Visible elements that are cut off at the left or right edge of the page. Elements inside a
@@ -81,7 +81,7 @@ for (const { name, viewport } of [
 
     test('the workflow can be completed', async ({ as, desk, pageAs }) => {
       const page = await pageAs('bob', `/${desk.repo}/issues`);
-      await page.getByRole('link', { name: 'New Issue' }).click();
+      await openEditor(page, 'New Issue');
       await ui.title(page).fill('Small window');
       await ui.create(page).click();
       await expect(page.getByRole('heading', { level: 1 })).toContainText('Small window');
