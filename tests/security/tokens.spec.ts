@@ -58,7 +58,7 @@ test.describe('Revocation', { tag: '@SEC-007' }, () => {
   });
 });
 
-test.describe('Scopes', { tag: '@SEC-008' }, () => {
+test.describe('Scopes', () => {
   /** What a token can do through the API: read, write a file, read the webhooks, list all users. */
   const probe = async (token: string, repo: string) => {
     const api = Api.withToken(token);
@@ -70,7 +70,7 @@ test.describe('Scopes', { tag: '@SEC-008' }, () => {
     ];
   };
 
-  test('SCOPE-01 the widest token gives a user no more than the own permissions', async ({ vault }) => {
+  test('SCOPE-01 the widest token gives a user no more than the own permissions', { tag: '@SEC-008A' }, async ({ vault }) => {
     const all = async (user: 'dave' | 'carol' | 'bob' | 'wendy') => probe((await newToken(user, ['all'])).sha1, vault.repo);
     expect(await all('dave')).toEqual([404, 404, 404, 403]);
     expect(await all('carol')).toEqual([200, 403, 403, 403]);
@@ -80,7 +80,7 @@ test.describe('Scopes', { tag: '@SEC-008' }, () => {
     expect(admin, 'a scope for administration without being an administrator').toEqual([404, 404, 404, 403]);
   });
 
-  test('SCOPE-02 a token follows a later reduction of the permissions', { tag: '@SEC-005' }, async ({ as, vault }) => {
+  test('SCOPE-02 a token follows a later reduction of the permissions', { tag: ['@SEC-008A', '@SEC-005'] }, async ({ as, vault }) => {
     const { sha1 } = await newToken('bob', ['write:repository']);
     expect((await probe(sha1, vault.repo)).slice(0, 2)).toEqual([200, 201]);
     await as.alice.ok('PUT', `/repos/${vault.repo}/collaborators/bob`, { permission: 'read' });
@@ -89,7 +89,7 @@ test.describe('Scopes', { tag: '@SEC-008' }, () => {
     expect((await probe(sha1, vault.repo)).slice(0, 2)).toEqual([404, 404]);
   });
 
-  test('SCOPE-03 the API limits a token to its scopes', async ({ vault }) => {
+  test('SCOPE-03 the API limits a token to its scopes', { tag: '@SEC-008B' }, async ({ vault }) => {
     const scoped = async (...scopes: string[]) => probe((await newToken('alice', scopes)).sha1, vault.repo);
     expect(await scoped('read:user')).toEqual([403, 403, 403, 403]);
     expect(await scoped('read:repository')).toEqual([200, 403, 200, 403]);
@@ -97,13 +97,13 @@ test.describe('Scopes', { tag: '@SEC-008' }, () => {
     expect(await scoped('public-only', 'write:repository')).toEqual([403, 403, 403, 403]);
   });
 
-  test('SCOPE-04 only an administrator can act as another user', { tag: '@SEC-009' }, async ({ as, vault }) => {
+  test('SCOPE-04 only an administrator can act as another user', { tag: ['@SEC-008A', '@SEC-009'] }, async ({ as, vault }) => {
     await unchanged(async () => {
       for (const user of ['dave', 'carol', 'bob', 'wendy'] as const) expect((await as[user].get(`/repos/${vault.repo}?sudo=alice`)).status, user).toBe(403);
     });
   });
 
-  test('SCOPE-05 Git with user name and token respects the scopes', async ({ vault }) => {
+  test('SCOPE-05 Git with user name and token respects the scopes', { tag: '@SEC-008B' }, async ({ vault }) => {
     const service = async (name: string, ...scopes: string[]) => (await Api.withPassword('bob', (await newToken('bob', scopes)).sha1).raw('GET', `/${vault.repo}.git/info/refs?service=git-${name}-pack`)).status;
     expect(await service('upload', 'read:user')).toBe(403);
     expect(await service('upload', 'read:repository')).toBe(200);

@@ -71,7 +71,7 @@ test.describe('BUG-024', { tag: ['@SEC-003', '@SEC-009'] }, () => {
   }
 });
 
-test.describe('BUG-025', { tag: '@SEC-008' }, () => {
+test.describe('BUG-025', { tag: '@SEC-008B' }, () => {
   /** Private content that a token can download outside the API. */
   const downloads = async (api: Api, vault: { repo: string; marker: string; attachment: { uuid: string } }) => {
     const found: string[] = [];
@@ -226,7 +226,7 @@ test.describe('BUG-029', { tag: ['@SEC-006', '@SEC-009'] }, () => {
 });
 
 test('a token for public repositories only does not list private ones', {
-  ...knownDefect('BUG-030', '/user/repos, /repositories/{id}, /user/starred, /user/subscriptions'), tag: ['@SEC-008', '@SEC-009'],
+  ...knownDefect('BUG-030', '/user/repos, /repositories/{id}, /user/starred, /user/subscriptions'), tag: ['@SEC-008B', '@SEC-009'],
 }, async ({ as, vault }) => {
   await as.bob.ok('PUT', `/user/starred/${vault.repo}`);
   await as.bob.ok('PUT', `/repos/${vault.repo}/subscription`);

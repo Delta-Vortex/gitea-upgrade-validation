@@ -29,7 +29,7 @@ More teams mean more changes of teams, and every one is an opportunity for BUG-0
 | 1.27.3 | The blocking defects do not occur. Not the newest line any more |
 | **29.0.0** | The blocking defects do not occur, and the fewest others remain. **Recommended as the target, after its own validation** |
 
-This ticket does not approve 29.0.0. Only the defect tests were assessed there.
+This ticket does not approve 29.0.0. Only the defect tests were assessed there. The complete validation is a follow-up ticket (decision of the review).
 
 ## Conditions for the adoption
 
@@ -49,6 +49,6 @@ For the teams that already use 1.25.5:
 
 ## Follow-up
 
-1. Decide the target version and create the ticket for the upgrade.
+1. Create the ticket for the complete validation of the target version.
 2. Check whether somebody has already used BUG-023: compare the forks of former collaborators with the original.
 3. Report BUG-027 and BUG-031 to the Gitea project, according to its rules for security reports. Whether it already knows them was not researched.
