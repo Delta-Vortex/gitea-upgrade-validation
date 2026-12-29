@@ -33,7 +33,7 @@ None of them exists in 1.24.7. A smoke test on a clean installation does not fin
 | Core functions after migration and restart | **Not met:** BUG-001, BUG-002, BUG-003. All other tested functions work |
 | Rollback executed, restored data independently verified | Met, after a working upgrade and after a failed one |
 | Durations recorded against the maintenance window | Met for synthetic data, see below |
-| Repeatable automated coverage in CI | Met. Jobs `validation`, `known-defects` and `alternative` with the official images, see the checks of [pull request #1](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/1) |
+| Repeatable automated coverage in CI | Met. Jobs `validation`, `known-defects` and `alternative` with the official images, see the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/upgrade-validation.yml) |
 | Defects, limitations and recommendation documented | Met |
 
 ## Maintenance window: 15 minutes

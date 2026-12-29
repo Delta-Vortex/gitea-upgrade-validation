@@ -2,7 +2,7 @@
 
 **Recommendation: do not approve the wider use yet.** The workflow works with a mouse, with emulated touch and on small screens, and private issues are protected. For people who use only a keyboard or a screen reader, it does not meet the acceptance criteria.
 
-Date: 2026-12-28. Based on automated tests, scripted exploratory sessions and a [manual session on Windows](MANUAL-SESSION.md) with Narrator. CI: [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
+Date: 2026-12-28. Based on automated tests, scripted exploratory sessions and a [manual session on Windows](MANUAL-SESSION.md) with Narrator. CI: [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/acceptance.yml).
 
 ## Acceptance criteria
 
@@ -17,7 +17,7 @@ Date: 2026-12-28. Based on automated tests, scripted exploratory sessions and a 
 | UAT-007 Names, focus, order | **Not met** | Menus do not expose the selection (BUG-005), missing names (BUG-008), no visible focus on the upload area (BUG-009) |
 | UAT-008 Errors and status for assistive technology | **Not met** | Narrator does not announce the error for a new issue, Orca does (BUG-015). Neither announces a closed issue or a selected label (BUG-011, BUG-005). A refused title gives no message at all (BUG-010) |
 | UAT-009 200 % zoom and 320 CSS pixels | **Met with a restriction** | The core workflow works. The assignee filter is cut off at 320 pixels (BUG-006) |
-| UAT-010 Reproducible automated checks | **Met** if the job `acceptance` of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2) is green | The first run found two problems of the tests, both corrected. The jobs of QA-011 have the same results as before |
+| UAT-010 Reproducible automated checks | **Met** if the job `acceptance` in the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/acceptance.yml) is green | The first run found two problems of the tests, both corrected. The jobs of QA-011 have the same results as before |
 
 ## Conditions for the approval
 

@@ -12,7 +12,7 @@
 | Edge, Safari | Desktop | - | Not tested | Not tested | Not tested | Not tested | - | - |
 | Any | Physical phone or tablet | - | Not tested | Not tested | Not tested | Not tested | - | - |
 
-Firefox and WebKit ran only in CI. Two WebKit tests failed in the first run because of the test itself, see the [execution report](EXECUTION-REPORT.md#corrected-test-problems). Their current result is in the checks of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
+Firefox and WebKit ran only in CI. Two WebKit tests failed in the first run because of the test itself, see the [execution report](EXECUTION-REPORT.md#corrected-test-problems). Their current result is in the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/acceptance.yml).
 
 The tests of the known defects run only in Chrome.
 

@@ -13,7 +13,7 @@
 | `known-defects` | 14 of 14 fail as registered | 13 of 14 fail as registered | 11 of the 12 defects. BUG-015 has no automated test |
 | `unit` of QA-011 | 4 of 4 | 4 of 4 | |
 
-[First CI run](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/runs/52300595928): commit `4b70feb`. The results after the corrections are in the checks of [pull request #2](https://github.com/Delta-Vortex/gitea-upgrade-validation/pull/2).
+First CI run: commit `3d99fbf`. The results after the corrections are in the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/acceptance.yml).
 
 **QA-011 is not affected.** Its suite still has the same 177 tests. In CI, `validation` and `alternative` are green and `known-defects` is red, as before.
 
