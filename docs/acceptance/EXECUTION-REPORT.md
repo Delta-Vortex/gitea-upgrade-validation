@@ -40,7 +40,7 @@
 | 4 Small screens, zoom, long content | Good, except the assignee filter |
 | 5 Screen reader Orca | New issue good. Menus, status and title poor |
 | 6 Access to private issues | No leak found |
-| 7 Newest version 1.27.3 | Same defects |
+| 7 Version 1.27.3 | Same defects |
 
 Details: [SESSION-NOTES.md](SESSION-NOTES.md).
 

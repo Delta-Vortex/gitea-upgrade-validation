@@ -60,7 +60,7 @@ An earlier version of this document reported 80 s and 119 s. Those were sums of 
 |---|---|
 | 1.25.1 | The three defects do not exist. No complete validation |
 | **1.25.5** | Complete validation passed, the three defects do not exist. Last release of the 1.25 series, from March 2026 |
-| 1.26 and 1.27 | Not tested. 1.27.3 was the newest release found |
+| 1.26 and newer | Not tested |
 
 1.25.5 is not a place to stay: security fixes published with 1.26.0 (CVE-2026-28737, CVE-2026-22555 and CVE-2026-27780) are not in its history.
 

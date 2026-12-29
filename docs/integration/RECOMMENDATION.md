@@ -57,7 +57,7 @@ Changes of the receiver are not part of this ticket. A limited pilot with a few 
 | The complete history of the events is not guaranteed | See above. Decide whether the reports need it |
 | Performance of the reads with many repositories and issues | Not measured. Decide the interval after a test with realistic data |
 | The number of webhook workers in production is unknown | RISK-09. With condition 1, only the delay matters |
-| An upgrade does not solve the main problems | BUG-016, BUG-017, BUG-019, RISK-01 and RISK-02 also exist in 1.27.3 |
+| An upgrade to 1.27.3 does not solve the main problems | BUG-016, BUG-017, BUG-019, RISK-01 and RISK-02 also exist in 1.27.3. Newer versions were not checked |
 
 ## Follow-up
 

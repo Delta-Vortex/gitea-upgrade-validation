@@ -8,7 +8,7 @@
 | BUG-020 | The assigned event of a new issue has invalid dates and is sent before the opened event | Medium | INT-002, INT-006 | Not reproduced |
 | BUG-022 | The test button reports success but sends nothing to a webhook without push events | Low | INT-008 | Not assessed |
 
-**Environment:** Gitea 1.25.5, PostgreSQL 14, Docker Compose, Linux. See the [execution report](EXECUTION-REPORT.md#environment). **Reproducibility:** always. **Tests:** `tests/integration/integration-defects.spec.ts`, at least one for each defect. 1.27.3 was the newest version on 2026-12-28.
+**Environment:** Gitea 1.25.5, PostgreSQL 14, Docker Compose, Linux. See the [execution report](EXECUTION-REPORT.md#environment). **Reproducibility:** always. **Tests:** `tests/integration/integration-defects.spec.ts`, at least one for each defect. Versions after 1.27.3 were not checked.
 
 **Basis:** A defect is behaviour that contradicts what Gitea itself reports or offers. Limits of the delivery that the documentation does not promise otherwise are **integration risks**, see [INTEGRATION-RISKS.md](INTEGRATION-RISKS.md) (decision of Integration Engineering, 2026-12-28). BUG-018 and BUG-021 were moved there as RISK-01 and RISK-02. Their numbers are not used again.
 

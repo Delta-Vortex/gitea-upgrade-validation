@@ -60,7 +60,7 @@ Webhook pages of the repository `alice/reporting-demo`, 2026-12-28, Chrome on Li
 | M-09 | Secret and authorization header on the page | The secret is hidden as dots, the authorization header is readable for administrators of the repository | Passed, with a note |
 | M-10 | Deactivated webhook | Replay and test are switched off. The dot in the list does not show that the webhook is inactive | Passed, with a note |
 
-## Newest version
+## Version 1.27.3
 
 The known-defect tests also ran with **1.27.3**. BUG-016, BUG-017, BUG-019, RISK-01 and RISK-02 still exist. BUG-020 did not occur. BUG-022 was not assessed, because the test did not find the button. The regression tests were not run with 1.27.3.
 
