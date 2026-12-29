@@ -16,7 +16,7 @@
 | First version, before the review changes | CI | `validation` 128 of 128, `known-defects` 5 of 5 as registered, `alternative` 128 of 128 and 5 of 5 |
 | Version after the review changes | CI | See the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/upgrade-validation.yml) |
 
-CI of the first version: Upgrade Validation #1, commit `077b8d4`, 2026-12-24, ubuntu-latest, Node.js 22, with the images `gitea/gitea` and `postgres:14`.
+CI of the first version: commit `077b8d4`, 2026-12-24, ubuntu-latest, Node.js 22, with the images `gitea/gitea` and `postgres:14`.
 
 Linux: 2026-12-23 and 2026-12-24, 2 CPU cores, Node.js 22, Playwright 1.66.1, Docker Compose 5.8.
 

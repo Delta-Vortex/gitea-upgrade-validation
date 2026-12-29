@@ -9,7 +9,7 @@
 | `authorization` | 85 of 85 passed, 14 minutes |
 | `known-defects` | 22 of 22 fail as registered: BUG-023 to BUG-031 |
 
-**CI** with the official images: see the checks of the pull request.
+**CI** with the official images: see the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/security.yml).
 
 ### Results by criterion
 

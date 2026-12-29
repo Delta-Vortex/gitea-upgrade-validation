@@ -22,7 +22,7 @@ Private repositories of a user and of an organization: roles, isolation, reduced
 | Copies | Distinguish downloaded or cloned content from continued access to the server |
 | Refused operations | Content, settings and permissions must be unchanged |
 | Severity | By demonstrated impact |
-| Token scopes | SEC-008 is assessed as two requirements, SEC-008A and SEC-008B (review of the pull request) |
+| Token scopes | SEC-008 is assessed as two requirements, SEC-008A and SEC-008B (review) |
 
 ## Method
 

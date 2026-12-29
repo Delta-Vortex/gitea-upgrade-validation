@@ -12,7 +12,7 @@
 
 The number of workers was read from the page of the queue in Gitea (ORD-01).
 
-**CI** with the official images: the job `integration` passed for the two earlier versions of this pull request, the second one with 52 and 18 tests. For the current version, see the checks of the pull request.
+**CI** with the official images: the job `integration` passed for the two earlier versions, the second one with 52 and 18 tests. For the current version, see the [workflow runs](https://github.com/Delta-Vortex/gitea-upgrade-validation/actions/workflows/integration.yml).
 
 ### Results by criterion
 
