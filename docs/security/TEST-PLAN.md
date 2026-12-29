@@ -22,6 +22,7 @@ Private repositories of a user and of an organization: roles, isolation, reduced
 | Copies | Distinguish downloaded or cloned content from continued access to the server |
 | Refused operations | Content, settings and permissions must be unchanged |
 | Severity | By demonstrated impact |
+| Token scopes | SEC-008 is assessed as two requirements, SEC-008A and SEC-008B (review of the pull request) |
 
 ## Method
 
@@ -54,7 +55,8 @@ Files are in `tests/security/`. The tests carry the criterion as a tag, e.g. `np
 | SEC-005 Reduction | LIFE-01 to LIFE-04, TEAM-01, TEAM-02, RUN-01, RUN-02, DIS-03, SCOPE-02 | S-02 | BUG-026 |
 | SEC-006 Removal | LIFE-01 to LIFE-04, TEAM-01, TEAM-02, KEEP-01 to KEEP-03 | S-03, S-04, S-09 | BUG-023, BUG-026, BUG-029 |
 | SEC-007 Revoked tokens | TOK-01 to TOK-04 | - | - |
-| SEC-008 Scopes | SCOPE-01 to SCOPE-05 | S-07 | BUG-025, BUG-030 |
+| SEC-008A Tokens cannot exceed the permissions of their user | SCOPE-01, SCOPE-02, SCOPE-04 | - | - |
+| SEC-008B Tokens cannot exceed their granted scopes | SCOPE-03, SCOPE-05 | S-07 | BUG-025, BUG-030 |
 | SEC-009 Refused operations | MATRIX, SWEEP-01, SWEEP-02, SWEEP-04, ISO, DIS-01, DIS-02, TOK-04, SCOPE-04 | S-02 | BUG-024, BUG-027 to BUG-031 |
 | SEC-010 CI | `.github/workflows/security.yml`, SWEEP-04, SWEEP-05 | - | - |
 

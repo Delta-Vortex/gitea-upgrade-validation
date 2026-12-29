@@ -4,12 +4,12 @@
 |---|---|---|---|---|---|---|
 | BUG-023 | A fork still gets new commits of a private repository after the access was removed | **Critical** | SEC-002, SEC-006 | Fixed | Fixed | Fixed |
 | BUG-024 | Users with read access can change the wiki with Git over HTTP | **High** | SEC-003, SEC-009 | Fixed | Fixed | Fixed |
-| BUG-025 | The scopes of a token are not enforced for downloads and for Git with a token header | **High** | SEC-008 | Fixed | Fixed | Fixed |
+| BUG-025 | The scopes of a token are not enforced for downloads and for Git with a token header | **High** | SEC-008B | Fixed | Fixed | Fixed |
 | BUG-026 | An LFS authorization stays valid after the access was reduced or removed | Medium | SEC-005, SEC-006 | Fixed | Fixed | Fixed |
 | BUG-027 | Git reveals whether a private repository exists | Medium | SEC-002, SEC-009 | Exists | Exists | Partly |
 | BUG-028 | The old address of a renamed private repository reveals its new name to everybody | Medium | SEC-002, SEC-009 | Exists | Exists | Fixed |
 | BUG-029 | Current titles and descriptions stay visible after the access was lost | Medium | SEC-006, SEC-009 | Exists | Partly | Partly |
-| BUG-030 | A token for public repositories only lists private ones | Medium | SEC-008, SEC-009 | Fixed | Fixed | Fixed |
+| BUG-030 | A token for public repositories only lists private ones | Medium | SEC-008B, SEC-009 | Fixed | Fixed | Fixed |
 | BUG-031 | The public list of topics contains topics of private repositories | Low | SEC-002, SEC-009 | Exists | Exists | Exists |
 
 **Environment:** Gitea 1.25.5, PostgreSQL 14, Docker Compose, Linux. See the [execution report](EXECUTION-REPORT.md#environment). **Reproducibility:** always. **Tests:** `tests/security/security-defects.spec.ts`. **Severity:** by demonstrated impact (decision of 2026-12-29). "Fixed" means that all tests of the defect pass in that version, "Partly" that some of them pass. 29.0.0 was the newest version on 2026-12-29.

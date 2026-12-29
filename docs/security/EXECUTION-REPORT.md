@@ -22,7 +22,8 @@
 | SEC-005 Reduction | 10 | BUG-026 | **Met with a restriction.** Applies to the next request, also in sessions, tokens and SSH. Exception: LFS authorizations |
 | SEC-006 Removal | 9 | BUG-023, BUG-026, BUG-029 | **Not met** |
 | SEC-007 Revoked tokens | 4 | - | **Met.** Also for OAuth and SSH keys |
-| SEC-008 Scopes | 5 | BUG-025, BUG-030 | **Met as worded:** no token exceeds the permissions of its user. But the limits of a scope can be bypassed |
+| SEC-008A Tokens cannot exceed the permissions of their user | 3 | - | **Met.** Also for the widest scope, and after a later reduction |
+| SEC-008B Tokens cannot exceed their granted scopes | 2 | BUG-025, BUG-030 | **Not met.** The API and Git with user name and token respect the scope. Downloads and Git with a token header do not |
 | SEC-009 Refused operations | 65 | BUG-024, BUG-027 to BUG-031 | **Partly met.** No refused operation changed anything. Disclosures: see the defects |
 | SEC-010 CI | 2 | - | **Met** if CI is green. Own workflow |
 
@@ -47,7 +48,7 @@ The defect tests with the installation upgraded from 1.24.7:
 | 1.27.3 | BUG-023 to BUG-026, BUG-030 | BUG-027, BUG-028, BUG-029 partly, BUG-031 |
 | **29.0.0**, the newest on 2026-12-29 | BUG-023 to BUG-026, BUG-028, BUG-030 | BUG-027 partly, BUG-029 partly, BUG-031 |
 
-The regression suite was also run once with 29.0.0: 73 of 85 passed. **The 12 failures were not assessed completely.** Some come from the new version, for example 34 new or changed API operations without test data, and a list of workflow runs that is now open to collaborators. They must be reviewed before an upgrade.
+The regression suite was also run once with 29.0.0: 73 of 85 passed. **The 12 failures were not assessed completely.** Some come from the new version, for example 34 new or changed API operations without test data, and a list of workflow runs that is now open to collaborators. They are reviewed in the follow-up ticket for the upgrade, not here.
 
 Since 28.0.0, the version numbers of Gitea have no leading "1.".
 
@@ -59,6 +60,13 @@ Since 28.0.0, the version numbers of Gitea have no leading "1.".
 | A defect test for LFS passed | It read the object with a wrong kind of sign-in | Corrected, with a check that the owner can read objects |
 | A mention of the repository on a page for anonymous visitors | It was the own search word in the address for the sign-in | Removed before the comparison |
 | Setup failed with 1.27.3 | Gitea sends a header that `fetch()` does not accept | Header removed in `seed/lfs.ts` |
+
+## Changes after the review
+
+| Finding | Change |
+|---|---|
+| REV-001 Token scopes | SEC-008 is split into SEC-008A (met) and SEC-008B (not met, BUG-025). The tests carry the new tags |
+| Scope | The complete validation of 29.0.0 belongs in a follow-up ticket |
 
 ## Environment
 
