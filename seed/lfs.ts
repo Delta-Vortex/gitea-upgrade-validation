@@ -23,7 +23,9 @@ export async function lfsUpload(api: Api, repo: string, content: Uint8Array): Pr
   const { oid } = lfsPointer(content);
   const action = (await batch(api, repo, 'upload', oid, content.length)).actions?.upload;
   if (!action) throw new Error('LFS upload was not offered');
-  const response = await fetch(action.href, { method: 'PUT', headers: { ...action.header, 'Content-Type': 'application/octet-stream' }, body: content as BodyInit });
+  const headers = new Headers({ ...action.header, 'Content-Type': 'application/octet-stream' });
+  headers.delete('Transfer-Encoding'); // sent since 1.27, but fetch() decides about it itself
+  const response = await fetch(action.href, { method: 'PUT', headers, body: content as BodyInit });
   if (!response.ok) throw new Error(`LFS upload answered ${response.status}`);
   return oid;
 }

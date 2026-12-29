@@ -8,6 +8,8 @@ Validates an upgrade of [Gitea](https://about.gitea.com/) on an existing install
 
 **Webhook integration in 1.25.5 (QA-014): webhooks alone are not ready for wider use.** Together with a regular reconciliation through the API they met the requirements for the current state of the issues in the test environment, but not for the complete history of the events. See the [recommendation](docs/integration/RECOMMENDATION.md).
 
+**Access control in 1.25.5 (QA-015): not approved for wider use.** Direct access to private repositories is enforced correctly and at once. Indirect ways are not: a removed user can still get new private code through an old fork. See the [recommendation](docs/security/RECOMMENDATION.md).
+
 Upgrade, QA-011:
 
 - [Release recommendation](docs/RELEASE-RECOMMENDATION.md)
@@ -31,6 +33,12 @@ Webhook integration and SQL reconciliation, QA-014:
 - [SQL reconciliation](docs/integration/SQL-RECONCILIATION.md)
 - [Test plan](docs/integration/TEST-PLAN.md) and [execution report](docs/integration/EXECUTION-REPORT.md)
 
+Access control, QA-015:
+
+- [Recommendation](docs/security/RECOMMENDATION.md) and [defect reports](docs/security/BUG-REPORTS.md)
+- [Role and permissions matrix](docs/security/PERMISSIONS-MATRIX.md) and [risk assessment](docs/security/RISK-ASSESSMENT.md)
+- [Test plan and traceability](docs/security/TEST-PLAN.md), [execution report](docs/security/EXECUTION-REPORT.md) and [manual evidence](docs/security/MANUAL-TESTING.md)
+
 ## Setup
 
 Requires [Node.js](https://nodejs.org/) 22.18 or newer, Git, an SSH client, Google Chrome, and [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
@@ -51,6 +59,8 @@ npm ci
 | `npm run accept:known-defects` | Only the confirmed defects of the issue workflow. Fails while they exist |
 | `npm run integrate` | Webhook tests and SQL reconciliation in 1.25.5, with one and with four webhook workers. Must pass |
 | `npm run integrate:known-defects` | Only the confirmed defects of the webhooks. Fails while they exist |
+| `npm run authorize` | Permissions, isolation, revocation and token scopes in 1.25.5. Must pass |
+| `npm run authorize:known-defects` | Only the confirmed defects of the access control. Fails while they exist |
 | `npm run manual` | A small Gitea for tests by hand. Needs no Docker |
 | `npm run test:unit` | Unit tests of the support code. Needs no Docker |
 | `npm run report` | Open the HTML report of the last run |
@@ -98,12 +108,14 @@ support/       API, Git, web session, stub runner, mail and webhook receivers, c
 tests/         Tests by stage, core functions, browser tests, known defects, unit tests
 tests/acceptance/  Issue workflow: access, wrong input, keyboard, small screens, axe
 tests/integration/ Webhooks: events, content, failures, recovery, order, signature, reconciliation
+tests/security/    Access control: matrix, complete API, isolation, lifecycle, tokens, traces
 sql/integration/   Reconciliation queries, read-only
 scripts/       The complete validation, clean-up, opening the latest report
 reporters/     Results by stage, class of every failure
 docs/          Recommendation, test plan, results, bug reports, runbook
 docs/acceptance/   The same for the issue workflow, with evidence
 docs/integration/  The same for the webhooks, with evidence
+docs/security/     The same for the access control, with evidence
 ```
 
 ## Results and evidence
@@ -144,3 +156,10 @@ Tests of confirmed defects keep their normal assertions and fail until the defec
 |---|---|
 | `integration` | Green. A failure is a new problem |
 | `integration-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/integration/BUG-REPORTS.md) |
+
+`.github/workflows/security.yml` tests the access control:
+
+| Job | Expected result |
+|---|---|
+| `security` | Green. A failure is a new problem |
+| `security-known-defects` | Red while 1.25.5 has the defects of the [defect reports](docs/security/BUG-REPORTS.md) |
