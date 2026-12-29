@@ -94,6 +94,13 @@ export class WorkingCopy {
     return git(['push', url, ...refs], this.env, this.directory);
   }
 
+  /** A hook that Git runs on this side, e.g. to wait during a push. */
+  hook(name: string, script: string): void {
+    const file = path.join(this.directory, '.git', 'hooks', name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  }
+
   read(name: string): string {
     return fs.readFileSync(path.join(this.directory, name), 'utf8');
   }

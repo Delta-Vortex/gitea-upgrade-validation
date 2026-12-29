@@ -1,0 +1,71 @@
+Terminal transcript, 2026-12-29, Gitea 1.25.5, isolated installation, synthetic data.
+alice/payroll is private. bob may write, dave has no access. Tokens are replaced.
+
+== BUG-025: $TOKEN belongs to bob and has only the scope read:user
+
+$ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: token $TOKEN" http://localhost:13000/api/v1/repos/alice/payroll/contents/salaries.csv
+403
+
+$ curl -s -H "Authorization: token $TOKEN" http://localhost:13000/alice/payroll/raw/branch/main/salaries.csv
+Synthetic Person,1
+
+$ git -c http.extraHeader="Authorization: token $TOKEN" clone -q http://localhost:13000/alice/payroll.git && ls payroll
+README.md
+salaries.csv
+
+$ cd payroll && echo changed > salaries.csv && git commit -qam "Pushed with read:user" && git push http://bob:$TOKEN@localhost:13000/alice/payroll.git HEAD:main
+remote: Forbidden
+fatal: unable to access 'http://localhost:13000/alice/payroll.git/': The requested URL returned error: 403
+
+$ cd payroll && git -c http.extraHeader="Authorization: token $TOKEN" push origin HEAD:main
+remote: . Processing 1 references        
+remote: Processed 1 references in total        
+To http://localhost:13000/alice/payroll.git
+   a640a52..a7012d0  HEAD -> main
+
+== BUG-027: dave, private and missing repository
+
+$ git ls-remote ssh://git@localhost:12222/alice/payroll.git
+error:
+error: User: 6:dave with Key: <id>:authorization tests is not authorized to read alice/payroll.
+error:
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+$ git ls-remote ssh://git@localhost:12222/alice/does-not-exist.git
+error:
+error: Cannot find repository: alice/does-not-exist
+error:
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+
+$ git push http://dave:<token>@localhost:13000/alice/payroll.git HEAD:main
+remote: Repository not found
+fatal: repository 'http://localhost:13000/alice/payroll.git/' not found
+
+$ git push http://dave:<token>@localhost:13000/alice/does-not-exist.git HEAD:main
+remote: Push to create is not enabled for users.
+fatal: unable to access 'http://localhost:13000/alice/does-not-exist.git/': The requested URL returned error: 403
+
+== BUG-026: the LFS authorization of bob before and after his removal
+
+$ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: token <token of bob>" http://localhost:13000/api/v1/repos/alice/payroll   # after the removal
+404
+
+$ curl -s -H "Authorization: $LFS_TOKEN" http://localhost:13000/alice/payroll.git/info/lfs/objects/9bb2e8377fa30650c994c502662b78bf07ea8c87409e23239da11b099b7859f2
+Synthetic design file
+
+
+== BUG-028: anonymous, the repository was renamed
+
+$ curl -sI http://localhost:13000/alice/payroll | grep -iE '^(HTTP|Location)'
+HTTP/1.1 301 Moved Permanently
+Location: /alice/merger-with-example-corp
+
+$ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:13000/alice/merger-with-example-corp
+404
+
