@@ -139,7 +139,7 @@ Tests of confirmed defects keep their normal assertions and fail until the defec
 
 | Job | Expected result |
 |---|---|
-| `validation` | Green. A failure is a new problem |
+| `validation` | Green. A failure needs investigation: application defect, test defect or environment problem |
 | `known-defects` | Red while 1.25.0 is the target: its defects are confirmed |
 | `alternative` | Green. Upgrade to 1.25.5, where the defects do not exist |
 
@@ -147,19 +147,19 @@ Tests of confirmed defects keep their normal assertions and fail until the defec
 
 | Job | Expected result |
 |---|---|
-| `acceptance` | Green. A failure is a new problem |
+| `acceptance` | Green. A failure needs investigation: application defect, test defect or environment problem |
 | `acceptance-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/acceptance/BUG-REPORTS.md) |
 
 `.github/workflows/integration.yml` tests the webhooks:
 
 | Job | Expected result |
 |---|---|
-| `integration` | Green. A failure is a new problem |
+| `integration` | Green. A failure needs investigation: application defect, test defect or environment problem |
 | `integration-known-defects` | Red while 1.25.5 has the defects of the [bug reports](docs/integration/BUG-REPORTS.md) |
 
 `.github/workflows/security.yml` tests the access control:
 
 | Job | Expected result |
 |---|---|
-| `security` | Green. A failure is a new problem |
+| `security` | Green. A failure needs investigation: application defect, test defect or environment problem |
 | `security-known-defects` | Red while 1.25.5 has the defects of the [defect reports](docs/security/BUG-REPORTS.md) |
